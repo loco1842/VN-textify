@@ -124,7 +124,9 @@ function parseSyllable(word) {
     const onset = word.slice(0, size);
     const rhyme = word.slice(size);
     if (!ONSETS.has(onset)) continue;
-    if (!RHYMES.has(rhyme) && !(onset === "qu" && RHYMES.has("u" + rhyme))) continue;
+    // The u of "qu" can serve the rhyme too ("quyên"), but not as its only vowel.
+    const sharesU = onset === "qu" && rhyme !== "" && isVowel(rhyme[0]) && RHYMES.has("u" + rhyme);
+    if (!RHYMES.has(rhyme) && !sharesU) continue;
     // These sounds are spelled k-, qu- and gh-.
     if (onset === "c" && /^(?:[eêiy]|oe)/.test(rhyme)) return null;
     if (onset === "g" && /^[eêy]/.test(rhyme)) return null;

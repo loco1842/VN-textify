@@ -17,6 +17,15 @@ const ALWAYS_ENGLISH = `
 const ONLY_IN_CONTEXT = "sir";
 // Programming terms the subtitles are too short of.
 const EXTRA_IN_CONTEXT = "args cast loops max nest trans";
+// Words that decode only while typing (see below) and are too rare in subtitles: programming terms,
+// then everyday ones. Those that don't collide drop out by themselves.
+const EXTRA_WHILE_TYPING = `
+  asar bunjs char chartjs cors dexes ejs eof expr gif hexer hexes lexer lora nerf nestjs nextjs orm oses perf
+  pojo posix sarif surf tar terse terser torch turf uri usr utf xeros
+  arc barf borax borer bursa carp churn corsair cusp darn defuse deter dusk ester exert gist goof gore gorse
+  haft hangar hark heft husk kerf lore menses oaf oar parka perjurer perm peruse poor pore puree quart quest
+  rasp refuser rift roost rusk rust sarong serf sext soft sore surfy tarp tart tense tern tester therm torero
+  torso tort tuft tureen tusk verse verso`;
 // Contraction fragments from the subtitles.
 const NOT_WORDS = "didn doesn isn hasn wasn";
 
@@ -72,7 +81,9 @@ for (const word of always) inContext.delete(word);
 // While typing, a second tone key corrects the first, so "cars" could be a corrected "cá". The
 // JavaScript engine rejects such words by rule. Only the Rust decoder knows which ones they are.
 // "dd" is left out: nobody types it for anything but đ.
-const listed = [...words(ALWAYS_ENGLISH), ...words(EXTRA_IN_CONTEXT)].flatMap((word) => [word, `${word}s`]);
+const listed = [ALWAYS_ENGLISH, EXTRA_IN_CONTEXT, EXTRA_WHILE_TYPING]
+  .flatMap((list) => [...words(list)])
+  .flatMap((word) => [word, `${word}s`]);
 const frequent = [...english].filter(([, frequency]) => frequency >= 0.1).map(([word]) => word);
 const candidates = [...listed, ...frequent].filter((word) => /^(?!dd)[a-z]+$/.test(word));
 const collisions = spawnSync("cargo", ["run", "--quiet", "--release", "--example", "typing_collisions"], {

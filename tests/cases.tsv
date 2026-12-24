@@ -192,6 +192,7 @@ let's	let's
 DDoS	DDoS
 
 # ── Code, links and paths stay untouched ──
+C:\\new	C:\\new
 http://a.com/caf	http://a.com/caf
 caf@x.com	caf@x.com
 /usr/caf	/usr/caf
@@ -214,6 +215,8 @@ khuyur	khuỷu
 khuyur tay	khuỷu tay
 huynhf	huỳnh
 quys	quý
+# "qu" needs a vowel of its own
+quts quns qucj quyts quets	quts quns qucj quýt quét
 quoocs	quốc
 ngoeos	ngoéo
 xoays	xoáy

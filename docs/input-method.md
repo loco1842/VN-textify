@@ -22,8 +22,9 @@ Switch between it and your English keyboard as usual, with the menu, Control-Spa
 - **Fixing a tone.** Type another tone key to change it (`as` then `f` gives à), or `z` to remove it.
 - **Backspace** deletes the last letter you see, with its marks.
 - **English comes back by itself.** When a word ends and isn't Vietnamese, the keys you typed return: `book`, `status`, `hero`.
-- **Escape** returns the word you are typing to its keys: `sẽ` goes back to `sex`.
-- **URLs, emails, paths and identifiers** are left alone. A file name such as `caf.js` still has its first part converted, because the dot looks like the end of a sentence. A single slash still counts as "or", so `vaf/hoawcj` gives và/hoặc.
+- **Escape** returns the word you are typing to its keys: `sẽ` goes back to `sex`. The rest of that word then stays as typed.
+- **URLs, emails, paths, file names and identifiers** are left alone. A word followed by `.`, `-`, `/` or `+` waits for what comes next, so `hoaf.nguyen@…` shows `hòa.` for a moment, then takes its mark back. A single slash still counts as "or", so `vaf/hoawcj` gives và/hoặc.
+- **Names with an apostrophe** such as `O'Hara` stay as typed.
 
 Words common in both languages (`last`, `car`) stay English when the line so far is mostly English. An input method can't see the words that come next, so it guesses wrong more often than [converting finished text](tinycast.md).
 

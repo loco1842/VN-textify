@@ -1,7 +1,24 @@
 use telex::transform;
 
 fn unescape(text: &str) -> String {
-    text.replace("\\n", "\n").replace("\\t", "\t").replace("\\\\", "\\")
+    let mut result = String::new();
+    let mut chars = text.chars();
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            result.push(ch);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => result.push('\n'),
+            Some('t') => result.push('\t'),
+            Some('\\') => result.push('\\'),
+            other => {
+                result.push('\\');
+                result.extend(other);
+            }
+        }
+    }
+    result
 }
 
 fn cases() -> Vec<(String, String)> {

@@ -8,6 +8,10 @@ const ONSETS: &[&str] = &[
     "qu", "r", "s", "t", "th", "tr", "v", "x",
 ];
 
+pub fn is_onset(letters: &str) -> bool {
+    ONSETS.contains(&letters)
+}
+
 /// Every rhyme of the Vietnamese syllable, without its tone. The set is closed.
 const RHYMES: &str = "
     a ac ach ai ak am an ang anh ao ap at au ay
@@ -56,7 +60,9 @@ pub fn rhyme_of(word: &str, fit: Fit) -> Option<&str> {
         if !ONSETS.contains(&onset) {
             continue;
         }
-        if !is_rhyme(rhyme, fit) && !(onset == "qu" && is_rhyme(&format!("u{rhyme}"), fit)) {
+        // The u of "qu" can serve the rhyme too ("quyên"), but not as its only vowel.
+        let shares_u = onset == "qu" && rhyme.starts_with(is_vowel) && is_rhyme(&format!("u{rhyme}"), fit);
+        if !is_rhyme(rhyme, fit) && !shares_u {
             continue;
         }
         // These sounds are spelled k-, qu- and gh-.

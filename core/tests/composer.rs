@@ -53,6 +53,7 @@ fn a_tone_can_follow_the_final_consonant() {
     assert_eq!(typed("tieengsz vieejtz hojcz"), "tiêng viêt hoc");
     assert_eq!(typed("tieengs<g vietje truongfw"), "tiếng việt trường");
     assert_eq!(typed("sense Perez Hafiz quartz defer defers horst"), "sense Perez Hafiz quartz defer defers horst");
+    assert_eq!(typed("cors lexer posix gifs tars terse nextjs"), "cors lexer posix gifs tars terse nextjs");
 }
 
 #[test]
@@ -76,6 +77,44 @@ fn an_apostrophe_waits_for_the_next_key() {
 }
 
 #[test]
+fn leaves_names_with_an_apostrophe_alone() {
+    assert_eq!(typed("O'Hara D'Angelos O’Hara he'll"), "O'Hara D'Angelos O’Hara he'll");
+    assert_eq!(typed("O'H<Hara cais"), "O'Hara cái");
+}
+
+#[test]
+fn takes_marks_back_when_the_word_turns_out_to_be_code() {
+    let code = "hoaf.nguyen@gmail.com cais-dat@x.vn hoaf+cos@x.vn cos/src/main caf.js cos-cais_x src-cos/a/b";
+    assert_eq!(typed(code), code);
+    assert_eq!(
+        typed("vaf/hoawcj cais-ddos xong rooif. Tooi ddi... cais-, tooi+banj"),
+        "và/hoặc cái-đó xong rồi. Tôi đi... cái-, tôi+bạn"
+    );
+    assert_eq!(typed("hoaf.1990@x.vn hoaf-90a cais-20 cais+1<<x"), "hoaf.1990@x.vn hoaf-90a cái-20 cãi");
+    assert_eq!(typed("ta-cos-cais-car's"), "ta-có-cái-car's");
+    assert_eq!(shown("vaf/hoawcj").last().unwrap(), "và/hoặc");
+}
+
+#[test]
+fn backspace_returns_to_a_held_word() {
+    assert_eq!(typed("cais-<f"), "cài");
+    assert_eq!(typed("cais-d<<<"), "cá");
+    assert_eq!(typed("cais.<. cos"), "cái. có");
+}
+
+#[test]
+fn a_long_line_still_recognizes_code() {
+    for length in 200..600 {
+        let line = "ta ".repeat(length / 3) + &"-".repeat(length % 3);
+        for code in ["hungs@cos.com", "https://a.vn/cos-cais/caf"] {
+            assert_eq!(typed(&format!("{line}{code} cais")), format!("{line}{code} cái"));
+        }
+    }
+    let url = format!("https://a.vn/{}/cos-", "x1".repeat(400));
+    assert_eq!(typed(&format!("{url}cais cais")), format!("{url}cais cái"));
+}
+
+#[test]
 fn control_keys_start_afresh() {
     for key in ['\r', '\t', '\u{3}', '\u{19}'] {
         assert_eq!(typed(&format!("a@b.vn{key}cais")), format!("a@b.vn{key}cái"));
@@ -92,6 +131,19 @@ fn deleting_the_space_after_a_url_returns_to_it() {
 fn long_runs_pass_through() {
     let run = "a".repeat(100_000);
     assert_eq!(typed(&format!("{run} cais")), format!("{run} cái"));
+}
+
+#[test]
+fn deleting_a_long_run_starts_afresh() {
+    let run = "a".repeat(40);
+    assert_eq!(typed(&format!("{run}{}cais tieengs", "<".repeat(40))), "cái tiếng");
+}
+
+#[test]
+fn letters_after_a_finished_word_belong_to_it() {
+    assert_eq!(typed("mas <ter cais"), "máter cái");
+    assert_eq!(typed("dd <aay"), "đây");
+    assert_eq!(typed("bna <<<anj 'bna <<<anj Tooi <<<ooi quar <<as nghi <<ir"), "bạn 'bạn Tôi quá nghỉ");
 }
 
 #[test]
@@ -127,6 +179,9 @@ fn restore_brings_back_the_keys() {
     "sex".chars().for_each(|key| _ = composer.type_char(key));
     assert_eq!(composer.composing(), "sẽ");
     assert_eq!(composer.restore(), Update { commit: "sex".into(), handled: true, ..Update::default() });
+    // The rest of the word stays as typed too.
+    assert_eq!(composer.type_char('y'), Update::default());
+    composer.type_char(' ');
     // Nothing to restore, so Escape keeps its meaning in the app.
     composer.type_char('t');
     assert_eq!(composer.restore(), Update { commit: "t".into(), ..Update::default() });
@@ -137,6 +192,14 @@ fn words_common_in_both_languages_follow_the_line() {
     assert_eq!(typed("the last car"), "the last car");
     assert_eq!(typed("chieesc car nayf"), "chiếc cả này");
     assert_eq!(typed("this is the car\ncar nhaf"), "this is the car\ncả nhà");
+}
+
+#[test]
+fn restore_spares_the_words_before() {
+    let mut composer = Composer::new();
+    "vaf/sex".chars().for_each(|key| _ = composer.type_char(key));
+    assert_eq!(composer.composing(), "và/sẽ");
+    assert_eq!(composer.restore().commit, "và/sex");
 }
 
 /// Backspace must remove exactly one letter from any decoded word. (From raw keys it may bring the
