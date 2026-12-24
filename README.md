@@ -4,9 +4,9 @@ Stop fighting your keyboard. Type freely, transform instantly.
 
 If you type in both Vietnamese and English, you know the struggle: switching keyboards all day, or getting `ủe` when you meant `user`. This project turns Telex into Vietnamese and leaves the English and code around it alone.
 
-[![Telex turning into Vietnamese as it is typed, while meeting, an email address and theme stay as they are](assets/demo.webp)](assets/demo.mp4)
+[![Telex turning into Vietnamese as it is typed, while meeting, an email address and theme stay as they are](assets/demo.webp)](assets/demo.mp4?raw=true)
 
-_The input method in 40 seconds, in Vietnamese. Click it to watch with sound._
+_The input method in 40 seconds, in Vietnamese. Click it to download the video with sound._
 
 ```
 Input:  tooi ddang hocj code, fix bug status cho user
