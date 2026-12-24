@@ -12,7 +12,7 @@ You need macOS 13 or later, [Rust](https://rustup.rs) and Xcode's command line t
 macos/install.sh
 ```
 
-The script builds the app, copies it to `~/Library/Input Methods` and adds it to the keyboard menu. If it isn't in the menu, log out and back in, then add it in **System Settings → Keyboard → Text Input → Edit… → + → Vietnamese**.
+The script builds the app, copies it to `~/Library/Input Methods` and registers it. Then turn it on in **System Settings → Keyboard → Text Input → Edit… → + → Vietnamese → VN Textify**. If it isn't listed, quit System Settings and reopen it. If that doesn't help, log out and back in.
 
 Switch between it and your English keyboard as usual, with the menu, Control-Space or the Globe key. It needs no Accessibility permission. Run the script again to update.
 

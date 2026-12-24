@@ -11,3 +11,6 @@
 
 # macOS build output
 /macos/build
+
+# Local research, kept out of the repository
+/research_notes

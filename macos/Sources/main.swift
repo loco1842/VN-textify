@@ -9,12 +9,23 @@ func register() -> Int32 {
     }
     let filter = [kTISPropertyBundleID: Bundle.main.bundleIdentifier!] as CFDictionary
     let sources = TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [TISInputSource] ?? []
-    guard let source = sources.first, TISEnableInputSource(source) == noErr else {
-        print("Registered. Log out and back in, then add it in System Settings › Keyboard › Input Sources.")
-        return 0
+    // macOS can report success and still leave the source off, so look at the result.
+    if let source = sources.first, TISEnableInputSource(source) == noErr, isEnabled(source) {
+        print("Added to the keyboard menu.")
+    } else {
+        print(
+            """
+            Installed. To turn it on, open System Settings › Keyboard › Text Input › Edit… › +, \
+            then choose Vietnamese › VN Textify. If it isn't listed, quit System Settings and reopen it. \
+            If that doesn't help, log out and back in.
+            """)
     }
-    print("Added to the keyboard menu.")
     return 0
+}
+
+func isEnabled(_ source: TISInputSource) -> Bool {
+    guard let value = TISGetInputSourceProperty(source, kTISPropertyInputSourceIsEnabled) else { return false }
+    return CFBooleanGetValue(Unmanaged<CFBoolean>.fromOpaque(value).takeUnretainedValue())
 }
 
 if CommandLine.arguments.contains("--register") {
