@@ -54,6 +54,9 @@ expect(send(keys("cais") + [left] + keys("x")), "cái", composing: "x")
 expect(send(keys("cais") + [click()] + keys("x")), "cái", composing: "x")
 expect(send(keys("cais") + [key("s", .command)]), "cái")
 expect(send([key("Đ", .option)] + keys("cais ")), "Đcái ")
+expect(send(keys("Max's cais ")), "Max's cái ")
+expect(send(keys("'taast car' ")), "'tất cả' ")
+expect(send(keys("a@b.vn") + [key("\u{3}")] + keys("cais ")), "a@b.vn\u{3}cái ")
 // A click leaves the URL behind, so the next word isn't taken for part of it.
 expect(send(keys("https://a.b/c") + [click()] + keys("cais ")), "https://a.b/ccái ")
 

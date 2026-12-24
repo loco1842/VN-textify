@@ -48,6 +48,53 @@ fn a_later_tone_corrects_an_earlier_one() {
 }
 
 #[test]
+fn a_tone_can_follow_the_final_consonant() {
+    assert_eq!(typed("tieengsf"), "tiềng");
+    assert_eq!(typed("tieengsz vieejtz hojcz"), "tiêng viêt hoc");
+    assert_eq!(typed("tieengs<g vietje truongfw"), "tiếng việt trường");
+    assert_eq!(typed("sense Perez Hafiz quartz defer defers horst"), "sense Perez Hafiz quartz defer defers horst");
+}
+
+#[test]
+fn leaves_the_start_of_code_alone() {
+    let code = "hungs@gmail.com car_id max_size caf2 cos=1 src/cos/x";
+    assert_eq!(typed(code), code);
+}
+
+#[test]
+fn leaves_acronyms_with_dd_alone() {
+    assert_eq!(typed("DDR5 DDL DDT DDD DDNS ddl"), "DDR5 DDL DDT DDD DDNS ddl");
+    assert_eq!(typed("DDAWNG DDi"), "ĐĂNG Đi");
+}
+
+#[test]
+fn an_apostrophe_waits_for_the_next_key() {
+    assert_eq!(typed("Max's car's didn't isn’t"), "Max's car's didn't isn’t");
+    assert_eq!(typed("'taast car' nhes"), "'tất cả' nhé");
+    assert_eq!(typed("car'<s"), "cars");
+    assert_eq!(typed("car'"), "cả'");
+}
+
+#[test]
+fn control_keys_start_afresh() {
+    for key in ['\r', '\t', '\u{3}', '\u{19}'] {
+        assert_eq!(typed(&format!("a@b.vn{key}cais")), format!("a@b.vn{key}cái"));
+    }
+}
+
+#[test]
+fn deleting_the_space_after_a_url_returns_to_it() {
+    assert_eq!(typed("https://a.vn/ <caf "), "https://a.vn/caf ");
+    assert_eq!(typed("https://a.vn/ caf "), "https://a.vn/ cà ");
+}
+
+#[test]
+fn long_runs_pass_through() {
+    let run = "a".repeat(100_000);
+    assert_eq!(typed(&format!("{run} cais")), format!("{run} cái"));
+}
+
+#[test]
 fn keeps_abbreviations_with_dd() {
     assert_eq!(typed("ddc 50k dd"), "đc 50k đ");
 }

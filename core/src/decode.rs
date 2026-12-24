@@ -123,6 +123,17 @@ fn settle_horns(out: &mut [Letter], stage: Stage) {
     out[at + 1].replace('ơ');
 }
 
+/// đ, đc, đt and the like. Capitals are left alone: DDR, DDL and DDT are names of their own.
+fn is_abbreviation(plain: &str, keys: &[char], stage: Stage) -> bool {
+    let is_capitals = keys.iter().all(|ch| ch.is_uppercase());
+    match plain {
+        // "DD" may be the start of "DDAWNG".
+        "đ" => stage == Stage::Typing || !is_capitals,
+        "đc" | "đk" | "đm" | "đt" | "đv" => !is_capitals,
+        _ => false,
+    }
+}
+
 /// Decodes the keys of one word, or returns `None` when they don't make a possible syllable.
 pub fn decode(keys: &[char], stage: Stage) -> Option<Vec<Letter>> {
     if keys.is_empty() || keys.len() > MAX_KEYS || !has_regular_case(keys) {
@@ -135,7 +146,10 @@ pub fn decode(keys: &[char], stage: Stage) -> Option<Vec<Letter>> {
     for (at, &typed) in keys.iter().enumerate() {
         let key = lower(typed);
         let has_vowel = out.iter().any(|letter| is_vowel(letter.lower()));
-        let takes_tone = has_vowel && (at + 1 == keys.len() || is_vowel(out[out.len() - 1].lower()));
+        // While typing, one can also follow a final consonant, to correct a tone ("tieengsf") or to
+        // carry on after Backspace ("tieens" + "g").
+        let takes_tone =
+            has_vowel && (stage != Stage::Text || at + 1 == keys.len() || is_vowel(out[out.len() - 1].lower()));
         if let Some(new_tone) = tone_of_key(key).filter(|_| takes_tone) {
             // In finished text a second tone key means English: "boss", "cars". While typing it
             // corrects the first, but the same key twice in a row means the keys themselves.
@@ -158,8 +172,7 @@ pub fn decode(keys: &[char], stage: Stage) -> Option<Vec<Letter>> {
     settle_horns(&mut out, stage);
 
     let plain: String = out.iter().map(Letter::lower).collect();
-    // đ, đc, đt: common abbreviations, and "dd" never starts an English word.
-    if stage != Stage::Text && plain.starts_with('đ') && tone_keys.is_empty() && !plain.contains(is_vowel) {
+    if stage != Stage::Text && tone_keys.is_empty() && is_abbreviation(&plain, keys, stage) {
         return Some(out);
     }
     let fit = if stage == Stage::Typing { Fit::Start } else { Fit::Whole };
@@ -170,7 +183,8 @@ pub fn decode(keys: &[char], stage: Stage) -> Option<Vec<Letter>> {
         }
         // Without a tone it isn't a syllable, so "data" can't be "dât". A leading "dd" is never
         // English, so let that one through.
-        let is_marked = out.len() < keys.len();
+        // Clearing the tone with "z" asks for exactly that.
+        let is_marked = tone_keys.is_empty() && out.len() < keys.len();
         let starts_with_dd = keys.len() > 1 && keys[..2].iter().all(|&ch| lower(ch) == 'd');
         if tone == 0 && is_marked && !starts_with_dd && stage != Stage::Typing {
             return None;

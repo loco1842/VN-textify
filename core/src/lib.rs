@@ -11,3 +11,12 @@ mod words;
 
 pub use composer::{Composer, Update};
 pub use text::transform;
+
+/// Whether `word` decodes only while typing, where a second tone key corrects the first. Used by
+/// scripts/build-english-words.mjs to find the English words that would suffer.
+#[doc(hidden)]
+pub fn decodes_only_while_typing(word: &str) -> bool {
+    let keys: Vec<char> = word.chars().collect();
+    let result = |stage| decode::decode(&keys, stage).map(|letters| decode::spell(&letters));
+    result(decode::Stage::Text).is_none() && result(decode::Stage::Typed).is_some_and(|text| text != word)
+}

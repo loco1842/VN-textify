@@ -1,7 +1,8 @@
 // Regenerates src/english-words.js and core/src/words.rs: the English words that would otherwise decode into a valid
 // Vietnamese syllable ("hero" → "hẻo"). A word that English uses far more than Vietnamese uses the
 // syllable always stays English. The rest ("last", "car") stay English only between English words.
-// Needs network: npm run build:words
+// Needs network and Rust: npm run build:words
+import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { telexTransform } from "../src/telex.js";
 
@@ -68,22 +69,19 @@ for (const [word, frequency] of english) {
 }
 for (const word of always) inContext.delete(word);
 
-// While typing, a second tone key corrects the first, so "cars" could be a corrected "cá". Lists
-// the English words a corrected tone would swallow. The JavaScript engine rejects them by rule.
-const twoTones = new Set();
-for (const [word, frequency] of english) {
-  if (frequency < 1 || !/^[a-z]+$/.test(word) || decode(word) !== word || notWords.has(word)) continue;
-  const tones = word.slice(1).match(/[sfrxj]/g) ?? [];
-  // The word as the last tone alone would make it, wherever the other tone keys are.
-  const corrected = word[0] + word.slice(1).replace(/[sfrxj]/g, "") + tones.at(-1);
-  const withoutOne = [...word].map((_, i) => word.slice(0, i) + word.slice(i + 1));
-  const collides = (text) => decode(text) !== text;
-  if (
-    tones.length > 1 &&
-    (collides(corrected) || withoutOne.some((rest, i) => tones.includes(word[i]) && collides(rest)))
-  )
-    twoTones.add(word);
-}
+// While typing, a second tone key corrects the first, so "cars" could be a corrected "cá". The
+// JavaScript engine rejects such words by rule. Only the Rust decoder knows which ones they are.
+// "dd" is left out: nobody types it for anything but đ.
+const listed = [...words(ALWAYS_ENGLISH), ...words(EXTRA_IN_CONTEXT)].flatMap((word) => [word, `${word}s`]);
+const frequent = [...english].filter(([, frequency]) => frequency >= 0.1).map(([word]) => word);
+const candidates = [...listed, ...frequent].filter((word) => /^(?!dd)[a-z]+$/.test(word));
+const collisions = spawnSync("cargo", ["run", "--quiet", "--release", "--example", "typing_collisions"], {
+  cwd: new URL("..", import.meta.url),
+  input: candidates.join("\n"),
+  encoding: "utf8",
+});
+if (collisions.status !== 0) throw new Error(collisions.stderr || "cargo is needed for the typing list");
+const whileTyping = words(collisions.stdout);
 
 const list = (set) =>
   [...set]
@@ -127,11 +125,11 @@ ${rustList(always)}];
 pub const CONTEXT: &[&str] = &[
 ${rustList(inContext)}];
 
-/// English words that look like a syllable whose tone was corrected while typing: "cars".
+/// English words that decode only while typing, as a syllable whose tone was corrected: "cars".
 #[rustfmt::skip]
-pub const TWO_TONES: &[&str] = &[
-${rustList(twoTones)}];
+pub const WHILE_TYPING: &[&str] = &[
+${rustList(whileTyping)}];
 `,
 );
-console.log(`${twoTones.size} with two tone keys: ${[...twoTones].slice(0, 40).join(" ")}`);
+console.log(`${whileTyping.size} only while typing`);
 console.log(`${always.size} always English, ${inContext.size} in context`);

@@ -23,7 +23,7 @@ Switch between it and your English keyboard as usual, with the menu, Control-Spa
 - **Backspace** deletes the last letter you see, with its marks.
 - **English comes back by itself.** When a word ends and isn't Vietnamese, the keys you typed return: `book`, `status`, `hero`.
 - **Escape** returns the word you are typing to its keys: `sẽ` goes back to `sex`.
-- **URLs, emails and paths** are left alone. A single slash still counts as "or", so `vaf/hoawcj` gives và/hoặc.
+- **URLs, emails, paths and identifiers** are left alone. A file name such as `caf.js` still has its first part converted, because the dot looks like the end of a sentence. A single slash still counts as "or", so `vaf/hoawcj` gives và/hoặc.
 
 Words common in both languages (`last`, `car`) stay English when the line so far is mostly English. An input method can't see the words that come next, so it guesses wrong more often than [converting finished text](tinycast.md).
 
