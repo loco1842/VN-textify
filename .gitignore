@@ -5,3 +5,9 @@
 
 # misc
 .DS_Store
+
+# Rust
+/target
+
+# macOS build output
+/macos/build

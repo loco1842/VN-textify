@@ -1,4 +1,4 @@
-# Typed text, a tab, the expected result. Read by src/telex.test.js.
+# Typed text, a tab, the expected result. Shared by the JavaScript and Rust tests.
 # \n, \t and \\ are escapes.
 # Basic word + tone
 cais	cái

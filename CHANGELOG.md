@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The engine is also written in Rust, with the same results as the JavaScript one.
+- An early macOS input method converts words while you type them.
+
 ## 2.0.0
 
 - Tinycast replaces Raycast. The command is a single script with no dependencies.

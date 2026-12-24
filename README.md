@@ -26,10 +26,13 @@ Output: tôi đang học code, fix bug status cho user
 
 Select Telex text → press the shortcut → transformed in place. [Details](docs/tinycast.md).
 
+To get Vietnamese while you type instead, install the [input method](docs/input-method.md) (early version).
+
 ## Docs
 
 | Document | Content |
 |----------|---------|
+| [Input method](docs/input-method.md) | Vietnamese as you type, as a macOS input source |
 | [Tinycast](docs/tinycast.md) | Installation, permissions, adding English words |
 | [Architecture & Engine](docs/architecture.md) | Syllables, English detection, tone placement |
 | [Integration Guide](docs/integration.md) | API, Electron, Tauri, browser extension, CLI examples |
@@ -45,6 +48,7 @@ npm install
 npm test
 npm run build        # after changing src/
 npm run build:words  # after changing the English word lists
+cargo test           # the Rust engine, used by the input method
 ```
 
 ## License

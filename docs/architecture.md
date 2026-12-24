@@ -1,6 +1,6 @@
 # Architecture & Engine
 
-`src/telex.js` is the engine: pure JavaScript, no dependencies, no DOM or Node APIs.
+`src/telex.js` is the engine: pure JavaScript, no dependencies, no DOM or Node APIs. `core/` holds the same engine in Rust, which the [input method](input-method.md) uses.
 
 | File | Role |
 |------|------|

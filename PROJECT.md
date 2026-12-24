@@ -8,5 +8,6 @@ Solution: Post-processing transformation tool. Select text → press hotkey → 
 Tech Stack:
 - Platform: Tinycast custom command (macOS), run by `osascript`
 - Language: JavaScript, no dependencies
+- Input method for macOS: Rust engine (`core/`) with a thin Swift layer (`macos/`)
 
-See `docs/architecture.md` for the engine and `docs/tinycast.md` for the command.
+See `docs/architecture.md` for the engine, `docs/tinycast.md` for the command and `docs/input-method.md` for the input method.

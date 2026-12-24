@@ -2,4 +2,7 @@
 src/english-words.js
 tinycast/vn-textify.js
 .memsearch
+target
+core
+macos
 tests
