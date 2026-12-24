@@ -1,1 +1,4 @@
-src/skip-words.txt
+*.md
+src/english-words.js
+tinycast/vn-textify.js
+.memsearch

@@ -9,7 +9,7 @@ function telexTransform(input: string, skipWords?: string[]): string
 ```
 
 - **`input`** — Raw text containing Telex-encoded Vietnamese mixed with English
-- **`skipWords`** — Optional array of English words to leave untransformed (prefix matching)
+- **`skipWords`** — Optional extra words to leave untransformed (prefix matching). Common English words are already built in
 - **Returns** — Transformed text with proper Vietnamese Unicode
 
 ## Basic Usage
@@ -31,11 +31,11 @@ telexTransform("catcher teacher"); // → "catcher teacher"
 ## With Skip Words
 
 ```js
-telexTransform("core mix test cais", ["core", "mix", "test"]);
-// → "core mix test cái"
+telexTransform("max cais", ["max"]);
+// → "max cái"
 ```
 
-Skip words use prefix matching: `"core"` covers `"cores"`, `"cored"`, `"core's"`.
+Skip words match prefixes, so keep them long: `"her"` would also block `"herm"` (hẻm).
 
 ## Integration Examples
 
@@ -137,38 +137,20 @@ if (!input) {
 console.log(telexTransform(input));
 ```
 
-### AppleScript (macOS automation)
+### macOS script
 
-```applescript
--- Bind to a keyboard shortcut via FastScripts or Automator
-tell application "System Events"
-  set theText to the clipboard
-  set theTransformed to do shell script ¬
-    "cd /path/to/project && node -e \"import('file:///path/to/project/src/telex.js').then(m => console.log(m.telexTransform('" & theText & "')))\""
-  set the clipboard to theTransformed
-end tell
-```
-
-Better: bundle the transform as a tiny native binary with [Bun](https://bun.sh) or [pkg](https://github.com/vercel/pkg).
+`src/tinycast.js` runs the engine inside `osascript`, with no Node. See [Tinycast](tinycast.md).
 
 ## Environment Requirements
 
 - **Runtime**: Any ES module environment (Node 18+, Bun, Deno, modern browsers)
 - **Dependencies**: None
-- **File size**: ~8 KB minified
+- **Files**: `telex.js` and `english-words.js`, about 12 KB together
 - **Performance**: < 1ms for typical input (sub-millisecond)
-- **Unicode**: Full support for Vietnamese precomposed characters (NFD/NFC safe)
+- **Unicode**: Full support for Vietnamese precomposed characters (NFC)
 
 ## Known Limitations
 
-English words that form valid Vietnamese syllables cannot be auto-detected (they look identical):
-
-| Input | Output | Reason | Fix |
-|-------|--------|--------|-----|
-| `mix` | `mĩ` | Valid VN: `mi` + sắc | Add to skipWords |
-| `core` | `cỏe` | Valid VN: `c` + `oe` + hỏi | Add to skipWords |
-| `test` | `tét` | Valid VN: `t` + `e` + `t` + sắc | Add to skipWords |
-| `box` | `bõ` | Valid VN: `bo` + ngã | Add to skipWords |
-| `six` | `sĩ` | Valid VN: `si` + ngã | Add to skipWords |
+Some words are common in both languages, and Vietnamese wins: `six` → sĩ, `car` → cả, `max` → mã, `its` → ít. Pass them as `skipWords` if your text is mostly English.
 
 The engine is designed for **post-processing** (transform after typing), not real-time IME interception. For real-time Vietnamese input, consider [Gõ Nhanh](https://github.com/khaphanspace/gonhanh.org) (macOS/Linux/Windows).

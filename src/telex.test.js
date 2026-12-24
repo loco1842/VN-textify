@@ -66,7 +66,7 @@ const testCases = [
 
   // Edge cases
   ["",                          ""],
-  ["bus",                       "bú"],
+  ["bus",                       "bus"],
   ["hello",                     "hello"],
   ["ban",                       "ban"],
   ["NHAS",                      "NHÁ"],
@@ -81,10 +81,9 @@ const testCases = [
   ["float",                     "float"],
   ["bravo",                     "bravo"],
   ["for",                       "for"],
-  // NOTE: "if" and "of" are valid single-vowel Vietnamese syllables (ì, ò).
-  // Without skipWords, the transform applies tone. The extension uses skipWords.
-  ["if",                        "ì"],
-  ["of",                        "ò"],
+  // Valid syllables (ì, ò), but known English words
+  ["if",                        "if"],
+  ["of",                        "of"],
 
   // ── Foreign words with valid onset but invalid syllable structure ──
   ["catcher",                  "catcher"],
@@ -107,7 +106,6 @@ const testCases = [
   ["user",                      "user"],
   ["suer",                      "suer"],
 
-  // ⚠️ Tests below pass skipWords in the real extension (vntelex-transform.ts).
   ["yes, ok",                   "yes, ok"],
   ["yes,",                      "yes,"],
   ["status.",                   "status."],
@@ -116,7 +114,7 @@ const testCases = [
 
   // Vowel-initial with tone
   ["af",                        "à"],
-  ["is",                        "í"],
+  ["is",                        "is"],
   ["ys",                        "ý"],
 
   // Valid final consonants
@@ -128,19 +126,25 @@ const testCases = [
   ["bantt",                     "bantt"],
   ["bamsh",                     "bamsh"],
 
-  // ⚠️ "bost" → "bót": valid VN syllable (bot = "pen" in VN). Same class as "mix" → "mĩ".
+  // Not an English word, so the valid syllable wins
   ["bost",                      "bót"],
 
   // Valid diacritic-only pairs (has diacritic → passes)
-  ["meeis",                     "mếi"],
-  ["huuwf",                     "hùư"],
+  ["meeis",                     "meeis"],
+  ["huuwf",                     "hừu"],
   ["yeeuf",                     "yều"],
 
-  // ⚠️ English words that coincidentally form valid Vietnamese syllables
-  // (same class as "mix" → "mĩ"). Handled by skipWords in the real extension.
-  ["texts",                     "tét"],
-  ["cores",                     "cóe"],
-  ["test",                      "tét"],
+  // English words that spell a valid syllable (hẻo, tét, mĩ) → the English list
+  ["hero",                      "hero"],
+  ["Hero HERO hero.",           "Hero HERO hero."],
+  ["heor",                      "hẻo"],
+  ["mix",                       "mix"],
+  ["theme",                     "theme"],
+  ["there",                     "there"],
+  ["reset",                     "reset"],
+  ["texts",                     "texts"],
+  ["cores",                     "cores"],
+  ["test",                      "test"],
 
   // 'qu' initial (u filtered from vowel list for tone placement)
   ["quaf",                      "quà"],
@@ -162,7 +166,76 @@ const testCases = [
   // Multi-word with English words mixed in
   ["cais hello",                "cái hello"],
   ["hello cais",                "hello cái"],
-  ["test cais test",            "tét cái tét"],
+  ["test cais test",            "test cái test"],
+
+  // English also spells these, but Vietnamese uses them far more
+  ["been",                      "bên"],
+  ["six",                       "sĩ"],
+  ["car",                       "cả"],
+  ["its",                       "ít"],
+  ["max",                       "mã"],
+  ["nero",                      "nẻo"],
+
+  // ── Never Vietnamese, so no list needed ──
+  // Two tone keys
+  ["cars",                      "cars"],
+  ["virus",                     "virus"],
+  ["boss",                      "boss"],
+  ["ASUS",                      "ASUS"],
+  // A stop final (c, ch, k, p, t) without sắc or nặng
+  ["data",                      "data"],
+  ["book",                      "book"],
+  ["batf",                      "batf"],
+  // A sound that is spelled qu- or k-
+  ["core",                      "core"],
+  // Contractions
+  ["he's",                      "he's"],
+  ["it’s",                      "it’s"],
+  ["let's",                     "let's"],
+  // Irregular capitals
+  ["DDoS",                      "DDoS"],
+
+  // ── Code, links and paths stay untouched ──
+  ["http://a.com/caf",          "http://a.com/caf"],
+  ["caf@x.com",                 "caf@x.com"],
+  ["/usr/caf",                  "/usr/caf"],
+  ["src/caf/nhaf",              "src/caf/nhaf"],
+  ["caf.js",                    "caf.js"],
+  ["caf_nhaf",                  "caf_nhaf"],
+  ["`caf`",                     "`caf`"],
+  ["caf2",                      "caf2"],
+
+  // ── Punctuation between words ──
+  ["vaf/hoawcj",                "và/hoặc"],
+  ["cais,gif",                  "cái,gì"],
+  ["'cais'",                    "'cái'"],
+  ["cais\n\n\tgif  ddos",       "cái\n\n\tgì  đó"],
+
+  // ── Tone placement ──
+  ["quyeets ddinhj",            "quyết định"],
+  ["yeens yeeur yeets",         "yến yểu yết"],
+  ["khuyur",                    "khuỷu"],
+  ["khuyur tay",                "khuỷu tay"],
+  ["huynhf",                    "huỳnh"],
+  ["quys",                      "quý"],
+  ["quoocs",                    "quốc"],
+  ["ngoeos",                    "ngoéo"],
+  ["xoays",                     "xoáy"],
+  ["thuyr hoar khoer",          "thủy hỏa khỏe"],
+  ["gifn giuwx gieengs",        "gìn giữ giếng"],
+
+  // ── w ──
+  ["thuowr",                    "thuở"],
+  ["quowr",                     "quở"],
+  ["ruouwj",                    "rượu"],
+  ["huouw",                     "hươu"],
+  ["nguwoif",                   "người"],
+  ["cuuws",                     "cứu"],
+  ["quawng",                    "quăng"],
+
+  // ── Capitals ──
+  ["DDi Ddi DDAWNG",            "Đi Đi ĐĂNG"],
+  ["VIEETJ",                    "VIỆT"],
 
   // ── LONG sentences ──
   [
@@ -179,9 +252,26 @@ describe("telexTransform", () => {
   }
 });
 
+describe("telexTransform invariants", () => {
+  it("leaves its own output unchanged", () => {
+    for (const [input] of testCases) {
+      const once = telexTransform(input);
+      assert.strictEqual(telexTransform(once), once);
+    }
+  });
+  it("handles long input without slowing down per character", () => {
+    const words = "tooi ddang hocj code ".repeat(20_000);
+    const start = performance.now();
+    telexTransform(words);
+    telexTransform("a".repeat(400_000));
+    telexTransform("a/".repeat(200_000));
+    assert.ok(performance.now() - start < 3000);
+  });
+});
+
 describe("telexTransform with skipWords", () => {
   it("exact match", () => {
-    assert.strictEqual(telexTransform("mix", ["mix"]), "mix");
+    assert.strictEqual(telexTransform("max", ["max"]), "max");
   });
   it("prefix match — 'core' skips 'cores'", () => {
     assert.strictEqual(telexTransform("cores", ["core"]), "cores");
