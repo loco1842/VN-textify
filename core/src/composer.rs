@@ -17,6 +17,11 @@ const MAX_HELD: usize = 32;
 /// Marks that join words ("và/hoặc") but also turn up in URLs, emails, paths and file names.
 const JOINERS: [char; 5] = ['.', '-', '/', '+', ':'];
 
+/// English words that are everyday Vietnamese syllables too. While typing, one word is enough to make
+/// a line English, so these say nothing: "do car hai" is do cả hai.
+const ALSO_VIETNAMESE: [&str; 17] =
+    ["an", "be", "can", "do", "go", "him", "i", "in", "long", "me", "my", "no", "so", "than", "them", "then", "to"];
+
 /// What the input method should do after a key.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Update {
@@ -52,6 +57,9 @@ pub struct Composer {
     /// The language of the line so far. Unlike in finished text, nothing after the word is known
     /// yet, so a single word of evidence has to do.
     tally: Tally,
+    /// The words in `recent` that `tally` counts, and where each one ends there. Deleting into a
+    /// word takes its evidence back.
+    counted: Vec<(usize, Evidence)>,
     tones: Tones,
 }
 
@@ -111,7 +119,7 @@ impl Composer {
         if self.keys.is_empty() {
             let is_contraction = !self.is_composing() && self.recent_ends_in_apostrophe();
             if is_contraction {
-                self.tally.add(Evidence::English);
+                self.count(self.recent.len(), Evidence::English);
             }
             if is_contraction || self.is_code_with(ch) || (!self.is_composing() && self.recent_ends_in_word()) {
                 let commit = self.commit_as_typed(Evidence::Neither);
@@ -169,8 +177,7 @@ impl Composer {
     /// Whether the word is about to become Vietnamese, but English uses its spelling too.
     fn is_ambiguous(&self) -> bool {
         let typed: String = self.keys.iter().collect();
-        let key: String = self.with_onset(&self.keys).into_iter().map(lower).collect();
-        self.apostrophe.is_none() && !self.is_edited && is_listed(CONTEXT, &key) && self.settle(&typed).0 != typed
+        self.apostrophe.is_none() && self.is_spelled(CONTEXT, &self.keys) && self.settle(&typed).0 != typed
     }
 
     fn hold(&mut self, joiner: char) {
@@ -186,6 +193,9 @@ impl Composer {
     pub fn backspace(&mut self) -> Update {
         if !self.is_composing() {
             self.recent.pop();
+            while let Some((_, evidence)) = self.counted.pop_if(|(end, _)| *end > self.recent.len()) {
+                self.tally.remove(evidence);
+            }
             return Update::default();
         }
         if std::mem::take(&mut self.has_space) {
@@ -229,16 +239,16 @@ impl Composer {
     }
 
     /// Gives up on the last word that shows marks and commits its keys as typed. Does nothing if
-    /// no word being composed shows any.
+    /// no word being composed shows any. One such word says nothing about the rest of the line.
     pub fn restore(&mut self) -> Update {
         if self.shows_marks() {
-            return Update { commit: self.commit_word_as_typed(Evidence::English), handled: true, ..Update::default() };
+            return Update { commit: self.commit_word_as_typed(Evidence::Neither), handled: true, ..Update::default() };
         }
         let marked = self.held.iter_mut().rfind(|held| held.shown != held.typed);
         let handled = marked.is_some();
         if let Some(held) = marked {
             held.shown.clone_from(&held.typed);
-            held.evidence = Evidence::English;
+            held.evidence = Evidence::Neither;
         }
         Update { commit: self.finish(), handled, ..Update::default() }
     }
@@ -269,16 +279,28 @@ impl Composer {
     }
 
     fn commit(&mut self, word: String, evidence: Evidence) -> String {
-        let mut text = self.held_text();
+        let mut text = String::new();
+        for held in std::mem::take(&mut self.held) {
+            text.push_str(&held.shown);
+            // The joiner after the word isn't part of it.
+            self.count(self.recent.len() + text.trim_end_matches(|ch: char| !ch.is_alphabetic()).len(), held.evidence);
+        }
         text.push_str(&word);
+        self.count(self.recent.len() + text.len(), evidence);
         text.extend(self.apostrophe.take());
         text.extend(std::mem::take(&mut self.has_space).then_some(' '));
         self.keys.clear();
         self.is_edited = false;
-        self.held.drain(..).for_each(|held| self.tally.add(held.evidence));
-        self.tally.add(evidence);
         self.remember(&text);
         text
+    }
+
+    /// Counts what the word that ends at `end` in `recent` says about the line.
+    fn count(&mut self, end: usize, evidence: Evidence) {
+        if evidence != Evidence::Neither {
+            self.tally.add(evidence);
+            self.counted.push((end, evidence));
+        }
     }
 
     fn held_text(&self) -> String {
@@ -342,17 +364,36 @@ impl Composer {
     fn settle(&self, typed: &str) -> (String, Evidence) {
         let keys: Vec<char> = typed.chars().collect();
         let key: String = self.with_onset(&keys).into_iter().map(lower).collect();
-        // An edited word was Vietnamese on screen, whatever its keys spell by now.
-        if !self.is_edited && (is_listed(ENGLISH, &key) || is_listed(WHILE_TYPING, &key)) {
+        if self.is_spelled(ENGLISH, &keys) || self.is_spelled(WHILE_TYPING, &keys) {
             return (typed.to_owned(), Evidence::English);
         }
         let decoded = self.decode(&keys, Stage::Typed).map(|letters| spell(&letters)).filter(|result| result != typed);
+        let is_ambiguous = self.is_spelled(CONTEXT, &keys);
         match decoded {
+            None if ALSO_VIETNAMESE.contains(&key.as_str()) => (typed.to_owned(), Evidence::Neither),
             None => (typed.to_owned(), judge_plain(&key)),
-            Some(_) if is_listed(CONTEXT, &key) && self.tally.is_english(1) => (typed.to_owned(), Evidence::Neither),
-            Some(result) if is_listed(CONTEXT, &key) => (result, Evidence::Neither),
+            Some(_) if is_ambiguous && (self.tally.is_english(1) || self.follows_english_in_path()) => {
+                (typed.to_owned(), Evidence::Neither)
+            }
+            Some(result) if is_ambiguous => (result, Evidence::Neither),
             Some(result) => (result, Evidence::Vietnamese),
         }
+    }
+
+    /// Whether the keys are a word on `list`. After a deletion they may only happen to spell one:
+    /// "ruts" with its "t" retyped has the keys of "rust", but still means rút.
+    fn is_spelled(&self, list: &[&str], keys: &[char]) -> bool {
+        let all = self.with_onset(keys);
+        let key: String = all.iter().copied().map(lower).collect();
+        is_listed(list, &key) && (!self.is_edited || decode(&all, Stage::Typed, self.tones).is_some())
+    }
+
+    /// Whether a slash joins the word to an English one, as in the path "src/max".
+    fn follows_english_in_path(&self) -> bool {
+        if let Some(last) = self.held.last() {
+            return last.typed.ends_with('/') && last.evidence == Evidence::English;
+        }
+        self.recent.ends_with('/') && self.counted.last() == Some(&(self.recent.len() - 1, Evidence::English))
     }
 
     /// Whether `ch` makes the text around the cursor a URL, a path or the like, or continues one.
@@ -389,11 +430,18 @@ impl Composer {
         // Keep the last chunk whole, because any part of it can show that it is code.
         let chunk = self.recent.trim_end().rfind(char::is_whitespace).unwrap_or(0);
         self.recent.drain(..chunk);
+        // Words that are no longer kept can't be deleted here, so they stay in the tally.
+        self.counted.retain_mut(|(end, _)| {
+            let is_kept = *end > chunk;
+            *end = end.saturating_sub(chunk);
+            is_kept
+        });
         if self.recent.len() > MAX_RECENT {
             // It is too long by itself. A URL shows at its start, and the word at its end.
             let start = self.recent.floor_char_boundary(MAX_RECENT / 2);
             let end = self.recent.ceil_char_boundary(self.recent.len() - MAX_RECENT / 2);
             self.recent.drain(start..end);
+            self.counted.clear();
         }
     }
 }

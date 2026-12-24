@@ -16,7 +16,7 @@ pub fn is_listed(list: &[&str], word: &str) -> bool {
 }
 
 /// What a word says about the language around it.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Evidence {
     English,
     Vietnamese,
@@ -51,6 +51,12 @@ impl Tally {
     pub fn add(&mut self, evidence: Evidence) {
         self.english += usize::from(evidence == Evidence::English);
         self.total += usize::from(evidence != Evidence::Neither);
+    }
+
+    /// Takes back what `add` counted.
+    pub fn remove(&mut self, evidence: Evidence) {
+        self.english -= usize::from(evidence == Evidence::English);
+        self.total -= usize::from(evidence != Evidence::Neither);
     }
 
     /// More than 70% English, from at least `least` words.
@@ -143,6 +149,15 @@ fn has_english_neighbors(words: &[Word], at: usize) -> bool {
     at > 0 && is_english(words.get(at - 1)) && is_english(words.get(at + 1))
 }
 
+/// Whether a slash joins `words[at]` to an English word, as in the path "src/max".
+fn is_in_english_path(line: &str, words: &[Word], at: usize) -> bool {
+    let is_joined = |left: &Word, right: &Word| &line[left.start + left.text.len()..right.start] == "/";
+    let word = &words[at];
+    let before = at.checked_sub(1).map(|at| &words[at]);
+    before.is_some_and(|before| before.evidence == Evidence::English && is_joined(before, word))
+        || words.get(at + 1).is_some_and(|after| after.evidence == Evidence::English && is_joined(word, after))
+}
+
 /// Decodes one line. Words that are common in both languages follow the language around them.
 fn transform_line(line: &str, skip: &HashSet<String>, tones: Tones, result: &mut String) {
     let mut words: Vec<Word> = Vec::new();
@@ -163,7 +178,9 @@ fn transform_line(line: &str, skip: &HashSet<String>, tones: Tones, result: &mut
     let mut end = 0;
     for (at, word) in words.iter().enumerate() {
         let Some(decoded) = &word.decoded else { continue };
-        if word.is_ambiguous && (tally.is_english(3) || has_english_neighbors(&words, at)) {
+        let is_english =
+            || tally.is_english(3) || has_english_neighbors(&words, at) || is_in_english_path(line, &words, at);
+        if word.is_ambiguous && is_english() {
             continue;
         }
         result.push_str(&line[end..word.start]);

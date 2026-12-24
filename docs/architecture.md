@@ -55,12 +55,15 @@ The lists are built with `tonesAnywhere` on, so they cover both settings.
 
 ### Words that follow the line
 
-`CONTEXT_WORDS` holds words that both languages use a lot. They stay English in two cases, and become Vietnamese otherwise:
+`CONTEXT_WORDS` holds words that both languages use a lot. They stay English in three cases, and become Vietnamese otherwise:
 
 - More than 70% of the line's evidence is English, with at least three words of evidence.
 - The words on both sides are English and not capitalized, since a capital may be a name.
+- A slash joins the word to an English one, as in the path `src/max`.
 
 A word is evidence of English if it can't be Vietnamese (`status`) or is on the English list. It is evidence of Vietnamese if it decodes or already has marks. Toneless words such as `cho` count for neither.
+
+The input method can't see the words that follow, so one English word is enough there. In return, `do`, `can`, `so` and other English words that are everyday Vietnamese syllables count for neither, and so do words brought back with Escape or a second space. Deleting a word takes its evidence back.
 
 On held-out sentences this cut wrongly changed words in everyday English by about 95%, with no cost in plain Vietnamese. It can't help a lone word: in `chieesc car nayf`, `car` still becomes cả. See the [research report](../reports/English%20words%20in%20Telex%20text.md).
 

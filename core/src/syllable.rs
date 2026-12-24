@@ -22,7 +22,7 @@ const RHYMES: &str = "
     ê êch êm ên ênh êp êt êu
     i ia ich im in inh ip it iu iêc iêm iên iêng iêp iêt iêu
     o oc oi ok om on ong op ot
-    oa oac oach oai oam oan oang oanh oao oap oat oay oăc oăm oăn oăng oăt oe oem oen oeo oet
+    oa oac oach oai oam oan oang oanh oao oap oat oay oăc oăm oăn oăng oăp oăt oe oem oen oeo oet
     ô ôc ôi ôk ôm ôn ông ôp ôt
     ơ ơi ơm ơn ơp ơt
     u ua uc ui uk um un ung up ut

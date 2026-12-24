@@ -344,3 +344,43 @@ fn escape_after_the_space_brings_back_the_word_too() {
     "theme ".chars().for_each(|key| _ = composer.type_char(key));
     assert_eq!(composer.restore(), Update { commit: "theme ".into(), handled: true, ..Update::default() });
 }
+
+#[test]
+fn a_corrected_typo_in_an_english_word_stays_english() {
+    assert_eq!(typed("see you soom<n the roon<m "), "see you soon the room ");
+    // A second space brings the English word back here too.
+    assert_eq!(typed("tooi< nuwax"), "tô nữa");
+    assert_eq!(typed("tooi<  nuwax"), "too nữa");
+}
+
+#[test]
+fn english_words_that_are_vietnamese_too_say_nothing_about_the_line() {
+    assert_eq!(typed("Do car hai, so car nhaf"), "Do cả hai, so cả nhà");
+    assert_eq!(typed("the car"), "the car");
+}
+
+#[test]
+fn deleted_words_say_nothing_about_the_line() {
+    assert_eq!(typed("hello <<<<<<car nhaf"), "cả nhà");
+    assert_eq!(typed("hello car"), "hello car");
+    // Only the deleted word is forgotten.
+    assert_eq!(typed("hello world <<<<<<car"), "hello car");
+    assert_eq!(typed("didn't <<<<<<<car"), "cả");
+    let long = "status ".repeat(60);
+    assert_eq!(typed(&format!("{long}{}car", "<".repeat(100))), format!("{}car", &long[..long.len() - 100]));
+}
+
+#[test]
+fn a_restored_word_says_nothing_about_the_line() {
+    let mut composer = Composer::new();
+    "sex".chars().for_each(|key| _ = composer.type_char(key));
+    composer.restore();
+    " car".chars().for_each(|key| _ = composer.type_char(key));
+    assert_eq!(composer.finish(), "cả");
+}
+
+#[test]
+fn a_path_after_an_english_word_stays_as_typed() {
+    assert_eq!(typed("chieesc src/max nayf"), "chiếc src/max này");
+    assert_eq!(typed("vaf-src/max"), "và-src/max");
+}

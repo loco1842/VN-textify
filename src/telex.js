@@ -36,7 +36,7 @@ const RHYMES = new Set(
    ê êch êm ên ênh êp êt êu
    i ia ich im in inh ip it iu iêc iêm iên iêng iêp iêt iêu
    o oc oi ok om on ong op ot
-   oa oac oach oai oam oan oang oanh oao oap oat oay oăc oăm oăn oăng oăt oe oem oen oeo oet
+   oa oac oach oai oam oan oang oanh oao oap oat oay oăc oăm oăn oăng oăp oăt oe oem oen oeo oet
    ô ôc ôi ôk ôm ôn ông ôp ôt
    ơ ơi ơm ơn ơp ơt
    u ua uc ui uk um un ung up ut
@@ -219,6 +219,17 @@ function hasEnglishNeighbors(words, i) {
   );
 }
 
+/** Whether a slash joins `words[i]` to an English word, as in the path "src/max". */
+function isInEnglishPath(line, words, i) {
+  const { start, text } = words[i];
+  const [before, after] = [words[i - 1], words[i + 1]];
+  const end = start + text.length;
+  return (
+    (before?.evidence > 0 && before.start + before.text.length === start - 1 && line[start - 1] === "/") ||
+    (after?.evidence > 0 && after.start === end + 1 && line[end] === "/")
+  );
+}
+
 /** Decodes one line. Words that are common in both languages follow the language around them. */
 function decodeLine(line, { skip, englishWords, contextWords, tonesAnywhere }) {
   const words = [];
@@ -248,7 +259,8 @@ function decodeLine(line, { skip, englishWords, contextWords, tonesAnywhere }) {
   let result = "";
   let end = 0;
   words.forEach((word, i) => {
-    const staysEnglish = word.isAmbiguous && (isEnglishLine || hasEnglishNeighbors(words, i));
+    const staysEnglish =
+      word.isAmbiguous && (isEnglishLine || hasEnglishNeighbors(words, i) || isInEnglishPath(line, words, i));
     result += line.slice(end, word.start) + (staysEnglish ? word.text : word.decoded);
     end = word.start + word.text.length;
   });
