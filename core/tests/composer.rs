@@ -224,3 +224,15 @@ fn backspace_always_removes_one_letter() {
         assert_eq!(after.chars().count() + 1, before.chars().count(), "{before} → {after}");
     }
 }
+
+#[test]
+fn numbers_with_joiners_after_a_word_may_still_be_code() {
+    for code in ["hoaf.100+123@gmail.com", "hoaf.1990-vn@gmail.com", "hoaf.1.2@gmail.com", "hoaf-12/3+4@x.vn"] {
+        assert_eq!(typed(code), code);
+    }
+    assert_eq!(typed("hoaf.100+123 vaf"), "hòa.100+123 và");
+    assert_eq!(typed("hoaf.12/3 nhes"), "hòa.12/3 nhé");
+    // Deleting them one at a time returns to the word.
+    assert_eq!(typed("hoaf.100+<<<<<s"), "hóa");
+    assert_eq!(typed("hoaf.100+1<<2 "), "hòa.1002 ");
+}

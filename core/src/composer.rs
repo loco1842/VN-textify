@@ -112,12 +112,12 @@ impl Composer {
         } else if self.can_wait() && JOINERS.contains(&ch) && self.held.len() < MAX_HELD {
             self.hold(ch);
             return self.show();
-        } else if ch.is_ascii_digit()
-            && self.keys.is_empty()
+        } else if self.keys.is_empty()
             && let Some(last) = self.held.last_mut()
             && last.typed.len() < MAX_WORD
+            && (ch.is_ascii_digit() || JOINERS.contains(&ch) && last.typed.ends_with(|end: char| end.is_ascii_digit()))
         {
-            // "hoaf.1990" may go on to be an email too.
+            // "hoaf.1990" and "hoaf.100+123" may go on to be an email too.
             last.typed.push(ch);
             last.shown.push(ch);
             return self.show();
@@ -154,10 +154,11 @@ impl Composer {
             return Update::default();
         }
         if self.keys.is_empty() {
-            // Deletes a digit, or the joiner, which returns to the word before it.
+            // Deletes a digit or a joiner. Without any left, the word before them goes on.
             if let Some(mut last) = self.held.pop() {
                 last.shown.pop();
-                if last.typed.pop().is_some_and(|ch| ch.is_ascii_digit()) {
+                last.typed.pop();
+                if last.typed.contains(JOINERS) {
                     self.held.push(last);
                 } else {
                     self.keys.extend(last.typed.chars());
