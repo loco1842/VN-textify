@@ -70,8 +70,13 @@ const VN_TELEX = {
 
 function strToTelex(str) {
   return str
+    .normalize("NFC")
     .split("")
-    .map((char) => VN_TELEX[char] || char)
+    .map((char) => {
+      const keys = VN_TELEX[char.toLowerCase()];
+      if (!keys) return char;
+      return char === char.toLowerCase() ? keys : keys.toUpperCase();
+    })
     .join("");
 }
 

@@ -1,1 +1,5 @@
-export function telexTransform(input: string, customSkipWords?: string[]): string;
+export function telexTransform(
+  input: string,
+  skipWords?: string[],
+  options?: { englishWords?: ReadonlySet<string>; contextWords?: ReadonlySet<string> },
+): string;

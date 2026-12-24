@@ -12,42 +12,43 @@ Output: tôi đang học code, fix bug status cho user
 ## Features
 
 - **Free-flow typing.** No keystroke interception. Type Telex in any language mode.
-- **Smart syllable validation.** Full Vietnamese syllable parsing rejects English words automatically (`catcher`, `teacher`, `you`, `search`).
-- **Diacritic-only vowel pairs.** `ue`, `ye`, `ei`, `eu`, `uu` only valid with diacritics — `user` stays `user`, `yes` stays `yes`.
-- **Punctuation-aware.** Tone markers before trailing punctuation are correctly consumed (`tanf,` → `tàn,`).
+- **Leaves English alone.** Words that aren't Vietnamese syllables stay as they are (`status`, `user`, `data`), and so do English words that happen to look like Telex (`hero`, `test`, `room`).
+- **Leaves code alone.** URLs, emails, paths, file names and `snake_case` pass through.
+- **Punctuation-aware.** `tanf,` → `tàn,` and `vaf/hoawcj` → `và/hoặc`.
 - **Zero dependencies.** Pure JavaScript, no network, no tracking.
 - **Reusable engine.** `telex.js` runs anywhere — Electron, Tauri, browser extension, CLI.
 
-## Quick Start (Raycast)
+## Quick Start (Tinycast)
 
-```bash
-git clone <repo>
-npm install
-# In Raycast → Extensions → Import Extension → select this folder
-# Assign hotkey: Cmd+Option+V
-```
+1. Clone this repository.
+2. In Tinycast, open **Settings → Commands → Import Raycast Scripts** and pick the `tinycast` folder.
+3. Give **Transform Vietnamese Telex** a shortcut, such as `⌘⌥V`.
 
-Select Telex text → press hotkey → transformed in place.
+Select Telex text → press the shortcut → transformed in place. [Details](docs/tinycast.md).
 
 ## Docs
 
 | Document | Content |
 |----------|---------|
-| [Raycast Extension](docs/raycast.md) | Installation, usage, skip words, preferences |
-| [Architecture & Engine](docs/architecture.md) | Syllable validator, data constants, modifiers, performance |
+| [Tinycast](docs/tinycast.md) | Installation, permissions, adding English words |
+| [Architecture & Engine](docs/architecture.md) | Syllables, English detection, tone placement |
 | [Integration Guide](docs/integration.md) | API, Electron, Tauri, browser extension, CLI examples |
 
 ## Known Limitations
 
-English words that form valid Vietnamese syllables need skip-words:
+Some words are common in both languages, such as `car` (cả), `last` (lát) and `max` (mã). They stay English in an English line and become Vietnamese in a Vietnamese one, so a single English one inside a Vietnamese sentence is converted.
 
-| Input | Output | Fix |
-|-------|--------|-----|
-| `mix` | `mĩ` | `telexTransform(text, ["mix"])` |
-| `core` | `cỏe` | `telexTransform(text, ["core"])` |
+## Development
 
-See [Raycast docs](docs/raycast.md#skip-words) for the skip-word system with prefix matching.
+```bash
+npm install
+npm test
+npm run build        # after changing src/
+npm run build:words  # after changing the English word lists
+```
 
 ## License
 
 MIT
+
+The English word list is derived from [FrequencyWords](https://github.com/hermitdave/FrequencyWords), CC BY-SA 4.0.
