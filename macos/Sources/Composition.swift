@@ -13,8 +13,19 @@ final class Composition {
 
     deinit { telex_composer_free(composer) }
 
+    /// Whether a tone key also counts in the middle of a word ("rust" for rút).
+    var allowsTonesAnywhere = false {
+        didSet { telex_composer_set_tones_anywhere(composer, allowsTonesAnywhere) }
+    }
+
     /// Returns whether the event is used up. When it isn't, the app gets it too.
     func handle(_ event: NSEvent, into target: TextTarget) -> Bool {
+        if event.type == .flagsChanged {
+            // Apps take shortcuts such as Command-A before the input method sees the letter, but
+            // Command itself still gets here.
+            if event.modifierFlags.contains(.command) { leave(target) }
+            return false
+        }
         guard event.type == .keyDown else {
             leave(target)
             return false
@@ -44,6 +55,12 @@ final class Composition {
     /// Finishes the word and forgets the line, because the cursor is about to be elsewhere.
     func leave(_ target: TextTarget) {
         _ = apply(telex_composer_leave(composer), to: target)
+    }
+
+    /// Forgets everything without inserting it, for when there is nowhere to insert it.
+    func discard() {
+        _ = telex_composer_leave(composer)
+        isComposing = false
     }
 
     private func apply(_ update: TelexUpdate, to target: TextTarget) -> Bool {

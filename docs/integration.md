@@ -5,11 +5,12 @@
 ## API
 
 ```ts
-function telexTransform(input: string, skipWords?: string[]): string
+function telexTransform(input: string, skipWords?: string[], options?: { tonesAnywhere?: boolean }): string
 ```
 
 - **`input`** — Raw text containing Telex-encoded Vietnamese mixed with English
 - **`skipWords`** — Optional extra words to leave untransformed (prefix matching). Common English words are already built in
+- **`tonesAnywhere`** — Also accept a tone key in the middle of a word, so `rust` gives rút like `ruts`. Off by default
 - **Returns** — Transformed text with proper Vietnamese Unicode
 
 ## Basic Usage

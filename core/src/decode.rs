@@ -15,6 +15,17 @@ pub enum Stage {
     Typed,
 }
 
+/// Where a tone key counts as one.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum Tones {
+    /// Only after the last letter: "ruts" is rút, and "rust" is the English word. A word that
+    /// already has a mark can't be English, so "tieesng" is still tiếng.
+    #[default]
+    AtEnd,
+    /// Also in the middle, so "rust" is rút too.
+    Anywhere,
+}
+
 /// One letter of the result, and the indexes of the keys that made it.
 #[derive(Clone, Debug)]
 pub struct Letter {
@@ -135,13 +146,14 @@ fn is_abbreviation(plain: &str, keys: &[char], stage: Stage) -> bool {
 }
 
 /// Decodes the keys of one word, or returns `None` when they don't make a possible syllable.
-pub fn decode(keys: &[char], stage: Stage) -> Option<Vec<Letter>> {
+pub fn decode(keys: &[char], stage: Stage, tones: Tones) -> Option<Vec<Letter>> {
     if keys.is_empty() || keys.len() > MAX_KEYS || !has_regular_case(keys) {
         return None;
     }
     let mut out: Vec<Letter> = Vec::with_capacity(keys.len());
     let mut tone = 0;
     let mut tone_keys: Vec<usize> = Vec::new();
+    let mut may_go_on = tones == Tones::Anywhere;
 
     for (at, &typed) in keys.iter().enumerate() {
         let key = lower(typed);
@@ -157,6 +169,8 @@ pub fn decode(keys: &[char], stage: Stage) -> Option<Vec<Letter>> {
             if is_doubled || (tone != 0 && stage == Stage::Text) {
                 return None;
             }
+            // Fewer letters than keys: one of them was a mark.
+            may_go_on |= tone_keys.is_empty() && out.len() < at;
             tone = new_tone;
             tone_keys.push(at);
         } else if key == 'z' && tone != 0 && stage != Stage::Text {
@@ -165,6 +179,9 @@ pub fn decode(keys: &[char], stage: Stage) -> Option<Vec<Letter>> {
         } else {
             let applied = if key == 'w' { apply_w(&mut out, at) } else { apply_double(&mut out, key, at) };
             if !applied {
+                if tone != 0 && !may_go_on {
+                    return None;
+                }
                 out.push(Letter { ch: typed, keys: vec![at] });
             }
         }

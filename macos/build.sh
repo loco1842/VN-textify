@@ -4,7 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 export MACOSX_DEPLOYMENT_TARGET=13.0
-cargo build --release --package telex --lib
+# Without --target-dir, a CARGO_TARGET_DIR in the environment would put the library elsewhere.
+cargo build --release --package telex --lib --target-dir target
 swift=(swiftc -O -target "$(uname -m)-apple-macosx$MACOSX_DEPLOYMENT_TARGET" -import-objc-header macos/telex.h
     target/release/libtelex.a)
 mkdir -p macos/build

@@ -4,7 +4,13 @@
 
 - The engine is also written in Rust, with the same results as the JavaScript one.
 - An early macOS input method converts words while you type them. Its icon is a plain V that follows the light or dark menu bar.
+- A tone key now counts only at the end of a word: `ruts` gives rút, and `rust`, `test` and `last` stay English. The input method's menu has a setting to accept it anywhere, which the Tinycast command follows too.
+- `theme`, `mono`, `caps`, `low`, `mix` and about 20 more can be typed as thêm, môn, cáp, lơ and mĩ again. They stay English in English lines.
+- In the input method, `cor` corrected with `s` gives có instead of `cors`.
+- In the input method, a second space brings such a word back in English: `theme` and a space give thêm, and another space gives `theme`.
+- In the input method, Vietnamese can be typed after a backtick.
 - Fixed a crash in the Tinycast command on words such as `quts`.
+- File names with a number before the extension (`hoaf-1990.jpg`) and many more tech terms and names (`nginx`, `exe`, `pojo`, `oreo`) stay as typed.
 
 ## 2.0.0
 

@@ -6,6 +6,15 @@ import { telexTransform } from "./telex.js";
 const KEY_C = 8;
 const KEY_V = 9;
 
+/** The input method's setting for tone keys in the middle of a word. This command follows it too. */
+function readTonesAnywhere() {
+  ObjC.import("Foundation");
+  const settings = $.NSUserDefaults.alloc.initWithSuiteName("com.locnguyen1842.inputmethod.VNTextify");
+  return Boolean(settings.boolForKey("TonesAnywhere"));
+}
+
+const transform = (text) => telexTransform(text, [], { tonesAnywhere: readTonesAnywhere() });
+
 /** Polls until `ready` answers true, for at most `seconds`. */
 function waitUntil(ready, seconds) {
   for (let waited = 0; waited < seconds; waited += 0.02) {
@@ -47,7 +56,7 @@ function transformSelection() {
 
   const selected = ObjC.unwrap(pasteboard.stringForType($.NSPasteboardTypeString));
   if (!selected) return "No text selected";
-  const result = telexTransform(selected);
+  const result = transform(selected);
   if (result === selected) return "Nothing to transform";
 
   // The result stays on the clipboard, so it can be pasted by hand where ⌘V is refused.
@@ -61,5 +70,5 @@ function transformSelection() {
 
 /** With arguments, prints them transformed instead of touching the selection. */
 export function run(argv) {
-  return argv.length > 0 ? telexTransform(argv.join(" ")) : transformSelection();
+  return argv.length > 0 ? transform(argv.join(" ")) : transformSelection();
 }

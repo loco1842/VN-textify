@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use crate::decode::{Stage, decode, spell};
+use crate::decode::{Stage, Tones, decode, spell};
 use crate::letters::lower;
 use crate::syllable::{Fit, has_stop_final, rhyme_of};
 use crate::words::{CONTEXT, ENGLISH};
@@ -71,11 +71,16 @@ pub fn is_technical(chunk: &str) -> bool {
         return true;
     }
     let mut before = ['\0'; 2];
+    let mut has_letter = false;
     chunk.chars().any(|ch| {
-        let joined = (before[0].is_alphabetic() && before[1] == '.' && ch.is_alphabetic())
+        // After a digit, the dot only shows a file name if there is a word before it: "anh-1990.jpg"
+        // is one, but "1.Xin" starts a list.
+        let is_dotted = before[0].is_alphabetic() || (before[0].is_ascii_digit() && has_letter);
+        let joined = (is_dotted && before[1] == '.' && ch.is_alphabetic())
             || (before[1].is_alphabetic() && ch.is_ascii_digit())
             || (before[1].is_ascii_digit() && ch.is_alphabetic());
         before = [before[1], ch];
+        has_letter |= ch.is_alphabetic();
         joined
     })
 }
@@ -112,14 +117,14 @@ struct Word<'a> {
     evidence: Evidence,
 }
 
-fn read_word<'a>(text: &'a str, start: usize, skip: &HashSet<String>) -> Word<'a> {
+fn read_word<'a>(text: &'a str, start: usize, skip: &HashSet<String>, tones: Tones) -> Word<'a> {
     let key: String = text.chars().map(lower).collect();
     let is_skipped = !skip.is_empty() && key.char_indices().any(|(at, ch)| skip.contains(&key[..at + ch.len_utf8()]));
     if text.contains(['\'', '’']) || is_listed(ENGLISH, &key) || is_skipped {
         return Word { text, start, decoded: None, is_ambiguous: false, evidence: Evidence::English };
     }
     let keys: Vec<char> = text.chars().take(16).collect();
-    let decoded = decode(&keys, Stage::Text).map(|letters| spell(&letters)).filter(|result| result != text);
+    let decoded = decode(&keys, Stage::Text, tones).map(|letters| spell(&letters)).filter(|result| result != text);
     let is_ambiguous = decoded.is_some() && is_listed(CONTEXT, &key);
     let evidence = match decoded {
         _ if is_ambiguous => Evidence::Neither,
@@ -139,7 +144,7 @@ fn has_english_neighbors(words: &[Word], at: usize) -> bool {
 }
 
 /// Decodes one line. Words that are common in both languages follow the language around them.
-fn transform_line(line: &str, skip: &HashSet<String>, result: &mut String) {
+fn transform_line(line: &str, skip: &HashSet<String>, tones: Tones, result: &mut String) {
     let mut words: Vec<Word> = Vec::new();
     for chunk in line.split_whitespace() {
         if is_technical(chunk) {
@@ -147,7 +152,9 @@ fn transform_line(line: &str, skip: &HashSet<String>, result: &mut String) {
         }
         let offset = chunk.as_ptr() as usize - line.as_ptr() as usize;
         words.extend(
-            word_ranges(chunk).into_iter().map(|(start, end)| read_word(&chunk[start..end], offset + start, skip)),
+            word_ranges(chunk)
+                .into_iter()
+                .map(|(start, end)| read_word(&chunk[start..end], offset + start, skip, tones)),
         );
     }
     let mut tally = Tally::default();
@@ -168,14 +175,14 @@ fn transform_line(line: &str, skip: &HashSet<String>, result: &mut String) {
 
 /// Turns Telex typed as plain text into Vietnamese, leaving English words and code alone. Words
 /// that start with one of `skip_words` are left alone too.
-pub fn transform(input: &str, skip_words: &[&str]) -> String {
+pub fn transform(input: &str, skip_words: &[&str], tones: Tones) -> String {
     let skip: HashSet<String> = skip_words.iter().map(|word| word.to_lowercase()).collect();
     let mut result = String::with_capacity(input.len() + input.len() / 4);
     for (at, line) in input.split('\n').enumerate() {
         if at > 0 {
             result.push('\n');
         }
-        transform_line(line, &skip, &mut result);
+        transform_line(line, &skip, tones, &mut result);
     }
     result
 }

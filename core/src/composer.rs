@@ -1,4 +1,4 @@
-use crate::decode::{Stage, decode, spell};
+use crate::decode::{Letter, Stage, Tones, decode, spell};
 use crate::letters::{lower, tone_of_key};
 use crate::syllable::is_onset;
 use crate::text::{Evidence, Tally, is_listed, is_technical, judge_plain};
@@ -10,11 +10,12 @@ const MAX_RECENT: usize = 256;
 /// No word is this long, so the rest of it is passed straight on.
 const MAX_WORD: usize = 32;
 
-/// How many finished words to hold back while they may still turn out to be code.
-const MAX_HELD: usize = 8;
+/// How many finished words to hold back while they may still turn out to be code. The part of an
+/// email before the "@" has at most 64 characters, so it can't have more.
+const MAX_HELD: usize = 32;
 
-/// Marks that join words ("và/hoặc") but also turn up in emails, paths and file names.
-const JOINERS: [char; 4] = ['.', '-', '/', '+'];
+/// Marks that join words ("và/hoặc") but also turn up in URLs, emails, paths and file names.
+const JOINERS: [char; 5] = ['.', '-', '/', '+', ':'];
 
 /// What the input method should do after a key.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -37,17 +38,24 @@ pub struct Composer {
     /// committed yet, because the rest may show that they are code.
     held: Vec<Held>,
     keys: Vec<char>,
+    /// Whether a letter was deleted from a word with marks. The next one takes its place, so in
+    /// "ruts", Backspace, "t" the tone key may come before the "t".
+    is_edited: bool,
     /// An apostrophe typed right after the keys. The next key tells whether it belongs to the word
     /// ("car's") or closes a quote ("'tất cả'").
     apostrophe: Option<char>,
+    /// Whether a space was typed after a word that English also uses, such as "theme" for thêm. A
+    /// second space asks for the English word, and any other key settles it as Vietnamese.
+    has_space: bool,
     /// The text before the words being composed.
     recent: String,
     /// The language of the line so far. Unlike in finished text, nothing after the word is known
     /// yet, so a single word of evidence has to do.
     tally: Tally,
+    tones: Tones,
 }
 
-/// A finished word, the joiner after it and any digits after that.
+/// A finished word, the joiner after it and any digits and joiners after that.
 struct Held {
     typed: String,
     shown: String,
@@ -59,6 +67,11 @@ impl Composer {
         Self::default()
     }
 
+    /// Sets where tone keys count, from now on.
+    pub fn set_tones(&mut self, tones: Tones) {
+        self.tones = tones;
+    }
+
     pub fn is_composing(&self) -> bool {
         !self.keys.is_empty() || !self.held.is_empty()
     }
@@ -66,16 +79,27 @@ impl Composer {
     /// The text as it should appear now.
     pub fn composing(&self) -> String {
         let mut text = self.held_text();
-        match decode(&self.keys, Stage::Typing) {
+        match self.decode(&self.keys, Stage::Typing) {
             Some(letters) => text.push_str(&spell(&letters)),
             None => text.extend(&self.keys),
         }
         text.extend(self.apostrophe);
+        text.extend(self.has_space.then_some(' '));
         text
     }
 
     /// Takes a typed character.
     pub fn type_char(&mut self, ch: char) -> Update {
+        if self.has_space {
+            if ch == ' ' {
+                // One English word says nothing about the rest of the line.
+                let commit = self.commit_word_as_typed(Evidence::Neither);
+                return Update { commit, handled: true, ..Update::default() };
+            }
+            let settled = self.finish();
+            let update = self.type_char(ch);
+            return Update { commit: settled + &update.commit, ..update };
+        }
         if ch.is_ascii_alphabetic() { self.type_letter(ch) } else { self.type_mark(ch) }
     }
 
@@ -106,6 +130,9 @@ impl Composer {
     fn type_mark(&mut self, ch: char) -> Update {
         let commit = if self.is_composing() && self.is_code_with(ch) {
             self.commit_as_typed(Evidence::Neither)
+        } else if ch == ' ' && self.is_ambiguous() {
+            self.has_space = true;
+            return self.show();
         } else if self.can_wait() && matches!(ch, '\'' | '’') {
             self.apostrophe = Some(ch);
             return self.show();
@@ -115,9 +142,9 @@ impl Composer {
         } else if self.keys.is_empty()
             && let Some(last) = self.held.last_mut()
             && last.typed.len() < MAX_WORD
-            && (ch.is_ascii_digit() || JOINERS.contains(&ch) && last.typed.ends_with(|end: char| end.is_ascii_digit()))
+            && (ch.is_ascii_digit() || JOINERS.contains(&ch))
         {
-            // "hoaf.1990" and "hoaf.100+123" may go on to be an email too.
+            // "hoaf.1990", "hoaf.100+123" and "hoaf--" may go on to be an email too.
             last.typed.push(ch);
             last.shown.push(ch);
             return self.show();
@@ -139,12 +166,20 @@ impl Composer {
         !typed.is_empty() && self.apostrophe.is_none() && (!self.held.is_empty() || self.settle(&typed).0 != typed)
     }
 
+    /// Whether the word is about to become Vietnamese, but English uses its spelling too.
+    fn is_ambiguous(&self) -> bool {
+        let typed: String = self.keys.iter().collect();
+        let key: String = self.with_onset(&self.keys).into_iter().map(lower).collect();
+        self.apostrophe.is_none() && !self.is_edited && is_listed(CONTEXT, &key) && self.settle(&typed).0 != typed
+    }
+
     fn hold(&mut self, joiner: char) {
         let mut typed: String = self.keys.drain(..).collect();
         let (mut shown, evidence) = self.settle(&typed);
         typed.push(joiner);
         shown.push(joiner);
         self.held.push(Held { typed, shown, evidence });
+        self.is_edited = false;
     }
 
     /// Deletes the last letter shown, along with every key that shaped it.
@@ -152,6 +187,9 @@ impl Composer {
         if !self.is_composing() {
             self.recent.pop();
             return Update::default();
+        }
+        if std::mem::take(&mut self.has_space) {
+            return self.show();
         }
         if self.keys.is_empty() {
             // Deletes a digit or a joiner. Without any left, the word before them goes on.
@@ -162,13 +200,18 @@ impl Composer {
                     self.held.push(last);
                 } else {
                     self.keys.extend(last.typed.chars());
+                    self.is_edited = last.shown != last.typed;
                 }
             }
         } else if self.apostrophe.take().is_none() {
-            match decode(&self.keys, Stage::Typing).and_then(|mut letters| letters.pop()) {
-                Some(letter) => self.remove_keys(&letter.keys),
+            match self.decode(&self.keys, Stage::Typing).and_then(|mut letters| letters.pop()) {
+                Some(letter) => {
+                    self.remove_keys(&letter.keys);
+                    self.is_edited = true;
+                }
                 None => _ = self.keys.pop(),
             }
+            self.is_edited &= self.shows_marks();
         }
         self.show()
     }
@@ -185,15 +228,24 @@ impl Composer {
         self.keys = kept.into_iter().map(|(_, key)| key).collect();
     }
 
-    /// Gives up on the current word and commits its keys as typed. Does nothing if they already
-    /// show, or if the word has already ended.
+    /// Gives up on the last word that shows marks and commits its keys as typed. Does nothing if
+    /// no word being composed shows any.
     pub fn restore(&mut self) -> Update {
-        let is_marked =
-            decode(&self.keys, Stage::Typing).is_some_and(|word| !spell(&word).chars().eq(self.keys.iter().copied()));
-        if !is_marked {
-            return Update { commit: self.finish(), ..Update::default() };
+        if self.shows_marks() {
+            return Update { commit: self.commit_word_as_typed(Evidence::English), handled: true, ..Update::default() };
         }
-        Update { commit: self.commit_word_as_typed(Evidence::English), handled: true, ..Update::default() }
+        let marked = self.held.iter_mut().rfind(|held| held.shown != held.typed);
+        let handled = marked.is_some();
+        if let Some(held) = marked {
+            held.shown.clone_from(&held.typed);
+            held.evidence = Evidence::English;
+        }
+        Update { commit: self.finish(), handled, ..Update::default() }
+    }
+
+    /// Whether the current word looks different from its keys.
+    fn shows_marks(&self) -> bool {
+        self.decode(&self.keys, Stage::Typing).is_some_and(|word| !spell(&word).chars().eq(self.keys.iter().copied()))
     }
 
     /// Ends the word and returns its final text.
@@ -220,7 +272,9 @@ impl Composer {
         let mut text = self.held_text();
         text.push_str(&word);
         text.extend(self.apostrophe.take());
+        text.extend(std::mem::take(&mut self.has_space).then_some(' '));
         self.keys.clear();
+        self.is_edited = false;
         self.held.drain(..).for_each(|held| self.tally.add(held.evidence));
         self.tally.add(evidence);
         self.remember(&text);
@@ -247,16 +301,52 @@ impl Composer {
 
     /// Forgets everything, for when the cursor moves somewhere else.
     pub fn reset(&mut self) {
-        *self = Self::default();
+        *self = Self { tones: self.tones, ..Self::default() };
     }
 
+    /// The consonants before the word being composed that belong to it but are already in the text,
+    /// as when "co " is deleted back to "c".
+    fn onset(&self) -> &str {
+        let word = if self.held.is_empty() { self.recent_word() } else { "" };
+        if is_onset(&word.to_lowercase()) { word } else { "" }
+    }
+
+    /// The keys of the onset, then `keys`.
+    fn with_onset(&self, keys: &[char]) -> Vec<char> {
+        let onset = self.onset().chars().flat_map(|ch| match ch {
+            'đ' => ['d'; 2].into_iter().take(2),
+            'Đ' => ['D'; 2].into_iter().take(2),
+            _ => [ch; 2].into_iter().take(1),
+        });
+        onset.chain(keys.iter().copied()).collect()
+    }
+
+    /// Decodes `keys` along with the onset before them, and returns only the letters after it.
+    /// That is `None` too when the keys would change the onset, which can't be done any more.
+    fn decode(&self, keys: &[char], stage: Stage) -> Option<Vec<Letter>> {
+        let all = self.with_onset(keys);
+        let before = all.len() - keys.len();
+        let tones = if self.is_edited { Tones::Anywhere } else { self.tones };
+        let mut letters = decode(&all, stage, tones)?;
+        let onset = self.onset();
+        let size = onset.chars().count();
+        if letters.len() < size || !letters[..size].iter().map(|letter| letter.ch).eq(onset.chars()) {
+            return None;
+        }
+        let mut rest = letters.split_off(size);
+        rest.iter_mut().flat_map(|letter| &mut letter.keys).for_each(|key| *key -= before);
+        Some(rest)
+    }
+
+    /// The final text of the word with these keys, and what it says about the line.
     fn settle(&self, typed: &str) -> (String, Evidence) {
-        let key = typed.to_ascii_lowercase();
-        if is_listed(ENGLISH, &key) || is_listed(WHILE_TYPING, &key) {
+        let keys: Vec<char> = typed.chars().collect();
+        let key: String = self.with_onset(&keys).into_iter().map(lower).collect();
+        // An edited word was Vietnamese on screen, whatever its keys spell by now.
+        if !self.is_edited && (is_listed(ENGLISH, &key) || is_listed(WHILE_TYPING, &key)) {
             return (typed.to_owned(), Evidence::English);
         }
-        let keys: Vec<char> = typed.chars().collect();
-        let decoded = decode(&keys, Stage::Typed).map(|letters| spell(&letters)).filter(|result| result != typed);
+        let decoded = self.decode(&keys, Stage::Typed).map(|letters| spell(&letters)).filter(|result| result != typed);
         match decoded {
             None => (typed.to_owned(), judge_plain(&key)),
             Some(_) if is_listed(CONTEXT, &key) && self.tally.is_english(1) => (typed.to_owned(), Evidence::Neither),
@@ -266,19 +356,24 @@ impl Composer {
     }
 
     /// Whether `ch` makes the text around the cursor a URL, a path or the like, or continues one.
+    /// A backtick alone doesn't: what follows it may well be Vietnamese.
     fn is_code_with(&self, ch: char) -> bool {
         let chunk = self.recent.rsplit(char::is_whitespace).next().unwrap_or_default();
-        is_technical(&format!("{chunk}{}{ch}", self.typed()))
+        is_technical(&format!("{chunk}{}{ch}", self.typed()).replace('`', ""))
     }
 
     /// Whether the cursor follows letters that the next ones belong to: the word was given up with
     /// Escape, is too long, or lost the space after it. After a mere onset a rhyme can still be
     /// composed, as when "bna" is deleted back to "b" and retyped.
     fn recent_ends_in_word(&self) -> bool {
+        !is_onset(&self.recent_word().to_lowercase())
+    }
+
+    /// The letters right before the word being composed. An apostrophe between them counts.
+    fn recent_word(&self) -> &str {
         let is_part = |ch: char| ch.is_alphabetic() || matches!(ch, '\'' | '’');
         let start = self.recent.trim_end_matches(is_part).len();
-        let word: String = self.recent[start..].trim_start_matches(['\'', '’']).chars().map(lower).collect();
-        !is_onset(&word)
+        self.recent[start..].trim_start_matches(['\'', '’'])
     }
 
     /// Whether the cursor follows an apostrophe inside a word: "O'Hara".

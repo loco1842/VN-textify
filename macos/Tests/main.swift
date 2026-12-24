@@ -53,7 +53,7 @@ expect(send(keys("sex") + [escape]), "sex")
 expect(send(keys("cais") + [left] + keys("x")), "cái", composing: "x")
 expect(send(keys("cais") + [click()] + keys("x")), "cái", composing: "x")
 expect(send(keys("cais") + [key("s", .command)]), "cái")
-expect(send([key("Đ", .option)] + keys("cais ")), "Đcái ")
+expect(send([key("™", .option)] + keys("cais ")), "™cái ")
 expect(send(keys("Max's cais ")), "Max's cái ")
 expect(send(keys("hoaf.")), "", composing: "hòa.")
 expect(send(keys("hoaf.nguyen@x.vn cais-")), "hoaf.nguyen@x.vn ", composing: "cái-")
@@ -63,6 +63,33 @@ expect(send(keys("'taast car' ")), "'tất cả' ")
 expect(send(keys("a@b.vn") + [key("\u{3}")] + keys("cais ")), "a@b.vn\u{3}cái ")
 // A click leaves the URL behind, so the next word isn't taken for part of it.
 expect(send(keys("https://a.b/c") + [click()] + keys("cais ")), "https://a.b/ccái ")
+
+expect(send(keys("cais-dat") + [escape]), "cais-dat")
+
+func modifier(_ flags: NSEvent.ModifierFlags) -> NSEvent {
+    NSEvent.keyEvent(
+        with: .flagsChanged, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+        characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 55)!
+}
+// The app takes the letter of a shortcut, so only the Command key shows that one was used.
+expect(send(keys("https://a.b/c") + [modifier(.command), modifier([])] + keys("cais ")), "https://a.b/ccái ")
+expect(send(keys("cais") + [modifier(.command)]), "cái")
+expect(send(keys("cais") + [modifier(.shift), modifier([])]), "", composing: "cái")
+
+let abandoned = Composition()
+_ = send(keys("a@b.vn cais"), with: abandoned)
+abandoned.discard()
+expect(send(keys("banj "), with: abandoned), "bạn ")
+
+expect(send(keys("rust ruts ")), "rust rút ")
+expect(send(keys("theme ")), "", composing: "thêm ")
+expect(send(keys("theme  nhes ")), "theme nhé ")
+expect(send(keys("theme nuwax\r")), "thêm nữa\r")
+expect(send(keys("theme \r")), "thêm \r")
+expect(send(keys("theme ") + [click()] + keys("x")), "thêm ", composing: "x")
+let anywhere = Composition()
+anywhere.allowsTonesAnywhere = true
+expect(send(keys("rust ") + [click()] + keys("rust "), with: anywhere), "rút rút ")
 
 print(failures == 0 ? "Input method tests passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

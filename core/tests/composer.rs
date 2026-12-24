@@ -1,4 +1,4 @@
-use telex::{Composer, Update};
+use telex::{Composer, Tones, Update};
 
 /// Types `keys` and returns what the composer shows after each one.
 fn shown(keys: &str) -> Vec<String> {
@@ -8,7 +8,12 @@ fn shown(keys: &str) -> Vec<String> {
 
 /// Types `keys`, where "<" is Backspace, and returns the final text.
 fn typed(keys: &str) -> String {
+    typed_with(Tones::AtEnd, keys)
+}
+
+fn typed_with(tones: Tones, keys: &str) -> String {
     let mut composer = Composer::new();
+    composer.set_tones(tones);
     let mut text = String::new();
     for key in keys.chars() {
         let update = if key == '<' { composer.backspace() } else { composer.type_char(key) };
@@ -29,7 +34,7 @@ fn shows_vietnamese_at_every_key() {
     assert_eq!(shown("tieengs"), ["t", "ti", "tie", "tiê", "tiên", "tiêng", "tiếng"]);
     assert_eq!(shown("nguwowif"), ["n", "ng", "ngu", "ngư", "ngưo", "ngươ", "ngươi", "người"]);
     assert_eq!(shown("dduowcj"), ["d", "đ", "đu", "đuo", "đuơ", "đươc", "được"]);
-    assert_eq!(shown("tiesng"), ["t", "ti", "tie", "tié", "tién", "tiéng"]);
+    assert_eq!(shown("tienges"), ["t", "ti", "tie", "tien", "tieng", "tiêng", "tiếng"]);
 }
 
 #[test]
@@ -50,10 +55,10 @@ fn a_later_tone_corrects_an_earlier_one() {
 #[test]
 fn a_tone_can_follow_the_final_consonant() {
     assert_eq!(typed("tieengsf"), "tiềng");
-    assert_eq!(typed("tieengsz vieejtz hojcz"), "tiêng viêt hoc");
+    assert_eq!(typed("tieengsz vieejtz hocjz"), "tiêng viêt hoc");
     assert_eq!(typed("tieengs<g vietje truongfw"), "tiếng việt trường");
     assert_eq!(typed("sense Perez Hafiz quartz defer defers horst"), "sense Perez Hafiz quartz defer defers horst");
-    assert_eq!(typed("cors lexer posix gifs tars terse nextjs"), "cors lexer posix gifs tars terse nextjs");
+    assert_eq!(typed("lexer posix gifs tars terse nextjs params"), "lexer posix gifs tars terse nextjs params");
 }
 
 #[test]
@@ -141,7 +146,7 @@ fn deleting_a_long_run_starts_afresh() {
 
 #[test]
 fn letters_after_a_finished_word_belong_to_it() {
-    assert_eq!(typed("mas <ter cais"), "máter cái");
+    assert_eq!(typed("cais <ter mas <ter cais"), "cáiter master cái");
     assert_eq!(typed("dd <aay"), "đây");
     assert_eq!(typed("bna <<<anj 'bna <<<anj Tooi <<<ooi quar <<as nghi <<ir"), "bạn 'bạn Tôi quá nghỉ");
 }
@@ -235,4 +240,107 @@ fn numbers_with_joiners_after_a_word_may_still_be_code() {
     // Deleting them one at a time returns to the word.
     assert_eq!(typed("hoaf.100+<<<<<s"), "hóa");
     assert_eq!(typed("hoaf.100+1<<2 "), "hòa.1002 ");
+}
+
+#[test]
+fn an_onset_left_in_the_text_counts_as_part_of_the_word() {
+    assert_eq!(typed("co <<of co <<or ga <<if Co <<of"), "cò cỏ gì Cò");
+    assert_eq!(typed("tho <<ose thi <<ere bo <<us"), "those there bus");
+    assert_eq!(typed("dda <<aay ddi <<uwowcj qu <ar qu <<uar"), "đây được quả quả");
+    assert_eq!(typed("co <<ofs co <<of< co <<of-ddos"), "có c cò-đó");
+    assert_eq!(typed("co <<of-<s co <<of.a@x.vn"), "có cof.a@x.vn");
+    // The "d" is already in the text, so it can't become "đ" any more.
+    assert_eq!(typed("d <d d <aay"), "dd dây");
+}
+
+#[test]
+fn more_code_takes_its_marks_back() {
+    for code in ["cos://x", "hoaf--x@y.vn", "hoaf:cos@x.vn", "hoaf..cos@x.vn", "hoaf-1990.jpg"] {
+        assert_eq!(typed(code), code);
+    }
+    let long = format!("{}@x.vn", ["mas"; 16].join("-"));
+    assert_eq!(typed(&long), long);
+    assert_eq!(typed("goomf: cais, rooif... thees--ddos 1.Cais"), "gồm: cái, rồi... thế--đó 1.Cái");
+    assert_eq!(typed("rooi...<<<f"), "rồi");
+}
+
+#[test]
+fn restore_reaches_back_over_a_joiner() {
+    let restored = |keys: &str| {
+        let mut composer = Composer::new();
+        keys.chars().for_each(|key| _ = composer.type_char(key));
+        let update = composer.restore();
+        (update.commit, update.handled)
+    };
+    assert_eq!(restored("cais-"), ("cais-".into(), true));
+    assert_eq!(restored("cais-dat"), ("cais-dat".into(), true));
+    assert_eq!(restored("vaf/cais-"), ("và/cais-".into(), true));
+    assert_eq!(restored("dat"), ("dat".into(), false));
+}
+
+#[test]
+fn a_tone_key_in_the_middle_is_an_english_letter() {
+    assert_eq!(typed("rust ruts must muts last lats"), "rust rút must mút last lát");
+    assert_eq!(shown("rust"), ["r", "ru", "rú", "rust"]);
+    // A word with a mark can't be English.
+    assert_eq!(typed("tieesng nguwowfi ddasnh"), "tiếng người đánh");
+    let mut composer = Composer::new();
+    composer.set_tones(Tones::Anywhere);
+    composer.type_char('\t');
+    "rust".chars().for_each(|key| _ = composer.type_char(key));
+    assert_eq!(composer.composing(), "rút", "starting afresh keeps the setting");
+    assert_eq!(typed_with(Tones::Anywhere, "rust ruts tasn cura hero"), "rút rút tán của hero");
+}
+
+#[test]
+fn a_letter_typed_after_backspace_takes_the_place_of_the_old_one() {
+    assert_eq!(typed("ruts<t cacs<t tieengs<<m"), "rút cát tiếm");
+    assert_eq!(typed("ruts-<<t"), "rút");
+    // Nothing is left of the old word here, or it never showed marks.
+    assert_eq!(typed("ruts<<ust rustt< rust<t"), "rust rust rust");
+}
+
+#[test]
+fn words_typed_with_their_marks_at_the_end() {
+    assert_eq!(typed("theme nuwax hocj mono vaats var"), "thêm nữa học môn vất vả");
+    assert_eq!(typed("dark theme cais themes"), "dark theme cái themes");
+}
+
+#[test]
+fn a_backtick_is_only_punctuation() {
+    assert_eq!(typed("`tieengs vieetj` `cais` ``hocj``"), "`tiếng việt` `cái` ``học``");
+    assert_eq!(typed("`/usr/cos` `cos_x` `hoaf@x.vn`"), "`/usr/cos` `cos_x` `hoaf@x.vn`");
+}
+
+#[test]
+fn a_corrected_tone_wins_over_cors() {
+    assert_eq!(typed("tooi cors"), "tôi có");
+    assert_eq!(typed("baatj cors  leen"), "bật cors lên");
+    assert_eq!(typed("enable the cors headers"), "enable the cors headers");
+    assert_eq!(typed("nors lyxs tars vars"), "nó lý tá vá");
+}
+
+#[test]
+fn a_second_space_brings_back_an_english_word() {
+    assert_eq!(typed("theme nuwax"), "thêm nữa");
+    assert_eq!(typed("ddooir theme  nuwax"), "đổi theme nữa");
+    assert_eq!(typed("Theme  car  cais-theme  xong"), "Theme car cái-theme xong");
+    assert_eq!(shown("theme  ")[4..], ["thêm", "thêm ", ""]);
+    // The third space is an ordinary one, and so is every space after other words.
+    assert_eq!(typed("theme   cais  hero  book  "), "theme  cái  hero  book  ");
+    // Whatever else comes next settles the Vietnamese word.
+    assert_eq!(
+        typed("theme `cais` theme 2 theme - theme \ttheme \rtheme "),
+        "thêm `cái` thêm 2 thêm - thêm \tthêm \rthêm "
+    );
+    // Backspace takes the space back, and the word goes on.
+    assert_eq!(typed("mono <f "), "mồn ");
+    assert_eq!(typed("theme < nuwax"), "thêm nữa");
+}
+
+#[test]
+fn escape_after_the_space_brings_back_the_word_too() {
+    let mut composer = Composer::new();
+    "theme ".chars().for_each(|key| _ = composer.type_char(key));
+    assert_eq!(composer.restore(), Update { commit: "theme ".into(), handled: true, ..Update::default() });
 }

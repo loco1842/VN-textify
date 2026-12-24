@@ -13,7 +13,7 @@
 
 1. **Split** into lines, then on whitespace. Chunks that look like code are left alone: URLs, emails, paths, file names, `snake_case`, backticks, letters next to digits.
 2. **Find the words** in each chunk. Contractions (`he's`) and known English words are left alone.
-3. **Decode** the keys of one word: modifiers (`aa`, `dd`, `w`) and at most one tone key.
+3. **Decode** the keys of one word: modifiers (`aa`, `dd`, `w`) and at most one tone key, at the end.
 4. **Validate** the result as a Vietnamese syllable. If it isn't one, the original word is kept.
 5. **Place the tone.**
 6. **Check the line** for words that are common in both languages.
@@ -33,10 +33,13 @@ Rules come first, because they also cover words nobody listed:
 |------|----------|
 | Not a possible syllable | `status`, `hello`, `user`, `core` |
 | Two tone keys | `cars`, `virus`, `boss`, `error` |
+| Tone key before another letter | `rust`, `test`, `hero`, `must` |
 | Stop final without sắc or nặng | `data`, `book` |
 | Contraction or irregular capitals | `he's`, `DDoS` |
 
-What remains is English words that spell a valid syllable: `hero` really is one way to type `hẻo`. No rule can separate those, so `ENGLISH_WORDS` lists them. `scripts/build-english-words.mjs` builds the list by comparing how often English uses the word with how often Vietnamese uses the syllable:
+The tone key rule has an exception: a word with a mark before the tone key can't be English, so `tieesng` is still tiếng. The `tonesAnywhere` option turns the rule off, for people who type `rust` for rút.
+
+What remains is English words that spell a valid syllable: `bus` is how bú is typed. No rule can separate those, so `ENGLISH_WORDS` lists them. `scripts/build-english-words.mjs` builds the list by comparing how often English uses the word with how often Vietnamese uses the syllable:
 
 | Word | English, per million | Vietnamese, per million | Kept as |
 |------|------|------|------|
@@ -47,6 +50,8 @@ What remains is English words that spell a valid syllable: `hero` really is one 
 | `cos` / có | 35 | 18052 | Vietnamese |
 
 A word whose key is already at the end (`bus` / bú) needs a stronger case, because there is no other way to type that syllable. For the others there is: `heor` still gives `hẻo`.
+
+The lists are built with `tonesAnywhere` on, so they cover both settings.
 
 ### Words that follow the line
 
@@ -59,7 +64,7 @@ A word is evidence of English if it can't be Vietnamese (`status`) or is on the 
 
 On held-out sentences this cut wrongly changed words in everyday English by about 95%, with no cost in plain Vietnamese. It can't help a lone word: in `chieesc car nayf`, `car` still becomes cả. See the [research report](../reports/English%20words%20in%20Telex%20text.md).
 
-Programming terms are rare in the source data (film subtitles), so the script also has a short hand-written list.
+Programming terms and names are rare in the source data (film subtitles), so the script also has lists checked by hand. They also keep words such as `low` and `caps` from always being English, because lơ and cáp have no other spelling. Syllables as common as sẽ (`sex`) are on no list, since mixed lines would lose them.
 
 ## Tone placement
 

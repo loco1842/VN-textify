@@ -10,6 +10,7 @@ mod text;
 mod words;
 
 pub use composer::{Composer, Update};
+pub use decode::Tones;
 pub use text::transform;
 
 /// Whether `word` decodes only while typing, where a second tone key corrects the first. Used by
@@ -17,6 +18,6 @@ pub use text::transform;
 #[doc(hidden)]
 pub fn decodes_only_while_typing(word: &str) -> bool {
     let keys: Vec<char> = word.chars().collect();
-    let result = |stage| decode::decode(&keys, stage).map(|letters| decode::spell(&letters));
+    let result = |stage| decode::decode(&keys, stage, Tones::Anywhere).map(|letters| decode::spell(&letters));
     result(decode::Stage::Text).is_none() && result(decode::Stage::Typed).is_some_and(|text| text != word)
 }

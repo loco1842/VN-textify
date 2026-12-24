@@ -8,8 +8,9 @@ const ONSETS: &[&str] = &[
     "qu", "r", "s", "t", "th", "tr", "v", "x",
 ];
 
+/// Whether a syllable can go on from these consonants. "q" counts, as the start of "qu".
 pub fn is_onset(letters: &str) -> bool {
-    ONSETS.contains(&letters)
+    ONSETS.iter().any(|onset| onset.starts_with(letters))
 }
 
 /// Every rhyme of the Vietnamese syllable, without its tone. The set is closed.

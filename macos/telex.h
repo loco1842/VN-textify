@@ -22,6 +22,8 @@ typedef struct {
 
 TelexComposer *telex_composer_new(void);
 void telex_composer_free(TelexComposer *composer);
+/// Whether a tone key also counts in the middle of a word ("rust" for rút). Off at first.
+void telex_composer_set_tones_anywhere(TelexComposer *composer, bool anywhere);
 TelexUpdate telex_composer_type(TelexComposer *composer, uint32_t character);
 TelexUpdate telex_composer_backspace(TelexComposer *composer);
 TelexUpdate telex_composer_restore(TelexComposer *composer);

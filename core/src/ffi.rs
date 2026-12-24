@@ -1,6 +1,7 @@
 //! The C interface used by the macOS input method, declared in macos/telex.h.
 
 use crate::composer::{Composer, Update};
+use crate::decode::Tones;
 
 /// Text in UTF-8, not terminated. Valid until the next call on the same composer.
 #[repr(C)]
@@ -47,6 +48,16 @@ pub unsafe extern "C" fn telex_composer_free(composer: *mut TelexComposer) {
     if !composer.is_null() {
         drop(unsafe { Box::from_raw(composer) });
     }
+}
+
+/// Sets whether a tone key also counts in the middle of a word ("rust" for rút).
+///
+/// # Safety
+/// See `telex_composer_type`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn telex_composer_set_tones_anywhere(composer: *mut TelexComposer, anywhere: bool) {
+    let composer = unsafe { &mut *composer };
+    composer.composer.set_tones(if anywhere { Tones::Anywhere } else { Tones::AtEnd });
 }
 
 /// # Safety

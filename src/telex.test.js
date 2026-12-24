@@ -4,15 +4,25 @@ import { readFileSync } from "node:fs";
 import { telexTransform } from "./telex.js";
 
 const unescape = (text) => text.replace(/\\([nt\\])/g, (_, ch) => ({ n: "\n", t: "\t" })[ch] ?? ch);
-const testCases = readFileSync(new URL("../tests/cases.tsv", import.meta.url), "utf8")
-  .split("\n")
-  .filter((line) => line && !line.startsWith("#"))
-  .map((line) => line.split("\t").map(unescape));
+const readCases = (file) =>
+  readFileSync(new URL(`../tests/${file}`, import.meta.url), "utf8")
+    .split("\n")
+    .filter((line) => line && !line.startsWith("#"))
+    .map((line) => line.split("\t").map(unescape));
+const testCases = readCases("cases.tsv");
 
 describe("telexTransform", () => {
   for (const [input, expected] of testCases) {
     it(`${input} → ${expected}`, () => {
       assert.strictEqual(telexTransform(input), expected);
+    });
+  }
+});
+
+describe("telexTransform with tonesAnywhere", () => {
+  for (const [input, expected] of readCases("cases-tones-anywhere.tsv")) {
+    it(`${input} → ${expected}`, () => {
+      assert.strictEqual(telexTransform(input, [], { tonesAnywhere: true }), expected);
     });
   }
 });

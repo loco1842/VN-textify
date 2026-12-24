@@ -2,6 +2,7 @@
 name = "telex"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.91"
 license = "MIT"
 description = "Vietnamese Telex: converts finished text, and composes words while they are typed"
 publish = false
