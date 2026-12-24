@@ -13,40 +13,59 @@ const words = (text) => new Set(text.trim().split(/\s+/));
 
 /** Always English. */
 const ENGLISH_WORDS = words(`
-  aang air ajay arm asa ask auf aux aws baa best bias bits boar boast boats bono books boom
-  boost boots bora bore born bosom bots box bums burn bury bus busy buys caps cara cary casa
-  chair chaps charm cheer chest chips choir chore chose chosen coast coats como conor cooks
-  cops cora corn cosmo cost dad dara darn dawn days def des did dir docs does dojo donor doom
-  door dora dose dost dots down downs dusk dust er ere erm es ese est ex ganga gangs gaps gary
-  gas gasp ghost gist goats goes goons gore gown gowns guns guts guys hangar harm haru has
-  hawks her here hero hex hips his hoax honor hooks hoops horn hose host how hums if irene is
-  isa kaos kara karan kari karma keen keeps kern kira koji kono koran kris lara laura law laws
-  les lets liar lips lira lisa lisp list loans lois looks lore loren lose low luis mama mans
-  maps mara maru mary mask meets meme mere mix moans momo moms mono moran moray more morn
-  moron most must nana nasa naw nor nora norm nose now nuns of oops ops or ore os ox oxen pair
-  pans par para param paro pas paso past pasta pats paw pawn pawns paws pays pee peer pens per
-  perm pest pets photos pieces pins pits poems poets poof poor pops por porn porno pos pose
-  post pots pow pox pups puts queens queer queue rafa raj raja raju rana raw ref reset rest
-  reuse rips roar roast roof room rooms rosa rose rosen row rows runs sara saw says see seem
-  seems seen sees sims sins sis sofa sons soon sora sore sums sur surya susana tara task tax
-  taxi teens tens term test tex thats theme there these this thorn those tips toast tons tops
-  tore torn town towns tox traps trays tree trees tres trips trojan troops trust turn tux urn
-  us usa ux var vast vern verne visa
+  aang air aix ajay aks amx arya asa ask auf aus aux aws awx axa ayr baa baja bask bays berm
+  bern best bias boar boas boast boats boer books boom booms boost bora bore born bose bosom
+  bots box bucs bums bunx burn bury bus busy buys caa cara cary casa cask chaps charm chasm
+  cheer choir chore chose chosen churn coast coats coax como conor cooks cops cora corm corn
+  cosmo cost cuomo daas dad dara darn dask dawn dawns days deems deen defn dens des desc dest
+  dias did dims dind dir dism dist doas docs doer does dojo domo donor doom door dora dorado
+  doran dose dosed dost dots down downs dox duomo dura dusk dust ecs eex emf enr er ere eren
+  erm es ese est ex exe exo ganga gangs gara gary gas ghana ghost gifu gist gixy goats goes
+  goons goran gore gotos gown gowns guar guns guys haas hamas hangar hara harm haru has hawks
+  her here hero hex hexo hips his hix hoary hoax hoes hooks hoops horn hose how hums huns husk
+  if imf ims inf ips irene is isa ism isp kana kaos kara karan kari karma kaur kaya keen kern
+  kira kofi koji kono kops koran kraus kris krisp kronos lara laura law lawns laws les lets
+  liar lips lira lisa lisp loans lois looks lora lore lorem loren luis lyx maas mamas manga
+  mans maps mara maru mary masan mask mayra meets meme memes mere mins minx mips moans mojang
+  momo moms monos mora moran moray more morn moron most mums musk nana naps nara nasa naw
+  neuer nexo nginx nieces nips nooks noops nora norm nose now nuns nur nuri nus nuys nys nyx
+  oar oas oems of ons ops or ore oren oreo os osa osm ox oxen oxi paas pair pangs pans papas
+  par para param parma paro pas paso past pasta pats paw pawn pawns paws pax pays pecs pee
+  peeps peer pemex pens per perm peso pest pets pex phys pieces pins pips pisa pits pius pix
+  poems poets pojo poof poops poor pops por pore porn porno pos posco pose post pots pow pows
+  pox pueue puns pups puree puts quays queens queer quern queue queues quips quora quux rafa
+  raj raja raju rana raw reps reset resp reuse rims rips roar roast rooks room rooms rosa rose
+  rosen rows runs rusk saas saks sanga sara saw saws says see seem seems seer sees sims sins
+  sinx sis soaps sofa sonos sons soon sops sora sore soren sosa sums sur surya susana suwon
+  sys tanx tara task taxa taxi teens tens term tern test tex thats themes there therm these
+  this thongs thorn those tongs tons tops tore torn town towns tox traps trask trays tree
+  trees tres trims trips trojan troops tureen turn tusk tux urn us usa usn ux varma vern verne
+  vips visa vosk xanax xanga xix xojo
 `);
 
 /** English when the words around them are, Vietnamese otherwise. */
 const CONTEXT_WORDS = words(`
-  aa aj amar ana ar ari as asap aura aw ax aya bangs bar bats bee beef been beeps beer bees
-  beets bets bins boo boon bosco bow bows buns bust buts cans car cast cats chaos chef cher
-  choo chops chow cons cor cows cox cups cuts dada dana das dax dee deed deeds deem deer
-  defend der dex dis dod doo dorm dos dow dud ems gays goo goof goon goro gots gums gus hair
-  hana hangs hans hari hasan hasta hats hee hens hes hits hoo hoots hos hots ins ira its kits
-  koo lair lama lamar lana laps las last lawn lax lays lee lens lest loaf loo loops lori los
-  lost lots lungs lust mana mar mari mas maura maw max maya mets mira misa mist moo moon moons
-  moor nero nest nets noir noon nuts oaf oats ono oof ori ow own owns poo queen quest quits
-  raf rama rats rays reef rene rex roo roots sari sax sets sir sits six soar songs soo sos sox
-  suns suri taj taps tar taro tee thaw thee themes thor thus tis tits toes too tori tow trans
-  ups ust vans vary veer vest vets vow vows
+  aa aj ajc amar amr ana ar ari arm as asap ast aura aw ax aya bangs bar bats bee beef been
+  beeps beer bees beets beset bets bins bits bono boo boon boots boron bos bosco bow bows buf
+  buns bust buts cans caps car caro cast cats chair chaos char chats chef cher chest chips
+  choo chops chow chown chums conj cons cor cori cots cows cox cups cur cusp cuts dada dais
+  dana dar das dats daw dax dee deed deeds deem deer def defend deps der dex dips dis disp dod
+  dodson dof dons doo dorm dos dow dud ee ef emr ems eof eos esc eset esm eso gaps gasp gays
+  gis goo goof goon goro gots gox guix gums gus gust guts hair hams hana hangs hans haram hari
+  hasan hasta hats hausa hays hee heex hens hes hist hits honor hoo hoots hops horan hos host
+  hots hows ins ir ira its ix keeps kits koo lair lama lamar lana langs laos laps las last
+  lawn lax lays lee leer lens lest list loaf locs lomo longs loo loom looms loon loons loops
+  lori los lose lost lots low lows lungs lunr luns lust lux macs maj mama mana mar mari mas
+  maura maw max maya mems mens mer mets mir mira misa mist mix mono moo moon moons moor moos
+  mops mori moro mos mox muir muji musa must mux naan nas nasm nee neem nero nes nest nets
+  ngos nist nix noir noon nor nori nots nox nums nuts oaf oats ofa omr ono oof oom oops oran
+  ori orm osi ost ow own owns pacs pes photos poo queen quest quits raf rafi rajan rama rams
+  raps rar ras rasp rats rays ree reef rees ref rene res rest rex rofi roms roo roof roost
+  roots ros rots row rungs rus sacs samar sams sans sar sari sas sax saxo seen seeps ses sets
+  sips sir sits six soar songs soo sos sows sox suns suri sus taj tapas taps tar taro tax tee
+  teem thaw thee theme thor thus tips tis tits toast toes toms too tori tots tow trams trans
+  trieste trix troon trust ufw uiw ups ur uri usp ust vans var vary vas vast vats vee veer
+  vero vest vets vow vows xoom xor yr
 `);
 
 
@@ -86,7 +105,7 @@ const RHYMES = new Set(
    ê êch êm ên ênh êp êt êu
    i ia ich im in inh ip it iu iêc iêm iên iêng iêp iêt iêu
    o oc oi ok om on ong op ot
-   oa oac oach oai oam oan oang oanh oao oap oat oay oăc oăm oăn oăng oăt oe oem oen oeo oet
+   oa oac oach oai oam oan oang oanh oao oap oat oay oăc oăm oăn oăng oăp oăt oe oem oen oeo oet
    ô ôc ôi ôk ôm ôn ông ôp ôt
    ơ ơi ơm ơn ơp ơt
    u ua uc ui uk um un ung up ut
@@ -106,7 +125,8 @@ const WORD = /[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu;
 // lower, Title and UPPER, plus the "DDi" that holding Shift a little too long produces.
 const REGULAR_CASE = /^(?:\p{Lu}{0,2}\p{Ll}*|\p{Lu}+)$/u;
 // URLs, emails, paths, file names, identifiers: anything a tone mark would break.
-const TECHNICAL = /:\/\/|[@_=\\`]|^[~.]{0,2}\/|\/.*\/|\p{L}\.\p{L}|\p{L}\d|\d\p{L}/u;
+// "anh-1990.jpg" is a file name, but "1.Xin" starts a list.
+const TECHNICAL = /:\/\/|[@_=\\`]|^[~.]{0,2}\/|\/.*\/|\p{L}\.\p{L}|^\P{L}*\p{L}.*\d\.\p{L}|\p{L}\d|\d\p{L}/u;
 
 const isVowel = (ch) => ROW_OF.has(ch);
 const replaceAt = (chars, i, ch) => {
@@ -174,7 +194,9 @@ function parseSyllable(word) {
     const onset = word.slice(0, size);
     const rhyme = word.slice(size);
     if (!ONSETS.has(onset)) continue;
-    if (!RHYMES.has(rhyme) && !(onset === "qu" && RHYMES.has("u" + rhyme))) continue;
+    // The u of "qu" can serve the rhyme too ("quyên"), but not as its only vowel.
+    const sharesU = onset === "qu" && rhyme !== "" && isVowel(rhyme[0]) && RHYMES.has("u" + rhyme);
+    if (!RHYMES.has(rhyme) && !sharesU) continue;
     // These sounds are spelled k-, qu- and gh-.
     if (onset === "c" && /^(?:[eêiy]|oe)/.test(rhyme)) return null;
     if (onset === "g" && /^[eêy]/.test(rhyme)) return null;
@@ -194,12 +216,13 @@ function toneIndex(rhyme) {
 }
 
 /** Decodes one word, or returns it untouched when the result isn't a possible syllable. */
-function decodeWord(word) {
+function decodeWord(word, tonesAnywhere) {
   // No syllable needs more keys than this ("nghieengs"); the cap also keeps long input linear.
   if (word.length > 12 || !REGULAR_CASE.test(word)) return word;
 
   const out = [];
   let tone = 0;
+  let mayGoOn = tonesAnywhere;
   for (let i = 0; i < word.length; i++) {
     const key = word[i].toLowerCase();
     const lower = out.map((ch) => ch.toLowerCase());
@@ -207,7 +230,11 @@ function decodeWord(word) {
       // One syllable has one tone, so a second tone key means English: "boss", "cars", "virus".
       if (tone > 0) return word;
       tone = TONE_KEYS[key];
+      // A tone key belongs at the end: "ruts" is rút, and "rust" is the English word. With fewer
+      // letters than keys, one was a mark. That can't be English, so "tieesng" is still tiếng.
+      mayGoOn ||= out.length < i;
     } else if (!(key === "w" ? applyW(out, lower) : applyDouble(out, lower, key))) {
+      if (tone > 0 && !mayGoOn) return word;
       out.push(word[i]);
     }
   }
@@ -261,8 +288,19 @@ function hasEnglishNeighbors(words, i) {
   );
 }
 
+/** Whether a slash joins `words[i]` to an English word, as in the path "src/max". */
+function isInEnglishPath(line, words, i) {
+  const { start, text } = words[i];
+  const [before, after] = [words[i - 1], words[i + 1]];
+  const end = start + text.length;
+  return (
+    (before?.evidence > 0 && before.start + before.text.length === start - 1 && line[start - 1] === "/") ||
+    (after?.evidence > 0 && after.start === end + 1 && line[end] === "/")
+  );
+}
+
 /** Decodes one line. Words that are common in both languages follow the language around them. */
-function decodeLine(line, { skip, englishWords, contextWords }) {
+function decodeLine(line, { skip, englishWords, contextWords, tonesAnywhere }) {
   const words = [];
   for (const chunk of line.matchAll(/\S+/g)) {
     if (TECHNICAL.test(chunk[0])) continue;
@@ -270,7 +308,7 @@ function decodeLine(line, { skip, englishWords, contextWords }) {
       const text = match[0];
       const key = text.toLowerCase();
       const isListed = /['’]/.test(text) || englishWords.has(key) || hasSkippedPrefix(key, skip);
-      const decoded = isListed ? text : decodeWord(text);
+      const decoded = isListed ? text : decodeWord(text, tonesAnywhere);
       const isDecoded = decoded !== text;
       const isAmbiguous = isDecoded && contextWords.has(key);
       words.push({
@@ -290,21 +328,25 @@ function decodeLine(line, { skip, englishWords, contextWords }) {
   let result = "";
   let end = 0;
   words.forEach((word, i) => {
-    const staysEnglish = word.isAmbiguous && (isEnglishLine || hasEnglishNeighbors(words, i));
+    const staysEnglish =
+      word.isAmbiguous && (isEnglishLine || hasEnglishNeighbors(words, i) || isInEnglishPath(line, words, i));
     result += line.slice(end, word.start) + (staysEnglish ? word.text : word.decoded);
     end = word.start + word.text.length;
   });
   return result + line.slice(end);
 }
 
-/** Turns Telex typed as plain text into Vietnamese, leaving English words and code alone. */
+/**
+ * Turns Telex typed as plain text into Vietnamese, leaving English words and code alone. With
+ * `tonesAnywhere`, a tone key also counts in the middle of a word: "rust" is rút, like "ruts".
+ */
 function telexTransform(
   input,
   skipWords = [],
-  { englishWords = ENGLISH_WORDS, contextWords = CONTEXT_WORDS } = {},
+  { englishWords = ENGLISH_WORDS, contextWords = CONTEXT_WORDS, tonesAnywhere = false } = {},
 ) {
   const skip = new Set(skipWords.map((word) => word.toLowerCase()));
-  return input.replace(/[^\n]+/g, (line) => decodeLine(line, { skip, englishWords, contextWords }));
+  return input.replace(/[^\n]+/g, (line) => decodeLine(line, { skip, englishWords, contextWords, tonesAnywhere }));
 }
 
 /* global $, ObjC, delay */
@@ -313,6 +355,15 @@ function telexTransform(
 
 const KEY_C = 8;
 const KEY_V = 9;
+
+/** The input method's setting for tone keys in the middle of a word. This command follows it too. */
+function readTonesAnywhere() {
+  ObjC.import("Foundation");
+  const settings = $.NSUserDefaults.alloc.initWithSuiteName("com.locnguyen1842.inputmethod.VNTextify");
+  return Boolean(settings.boolForKey("TonesAnywhere"));
+}
+
+const transform = (text) => telexTransform(text, [], { tonesAnywhere: readTonesAnywhere() });
 
 /** Polls until `ready` answers true, for at most `seconds`. */
 function waitUntil(ready, seconds) {
@@ -355,7 +406,7 @@ function transformSelection() {
 
   const selected = ObjC.unwrap(pasteboard.stringForType($.NSPasteboardTypeString));
   if (!selected) return "No text selected";
-  const result = telexTransform(selected);
+  const result = transform(selected);
   if (result === selected) return "Nothing to transform";
 
   // The result stays on the clipboard, so it can be pasted by hand where ⌘V is refused.
@@ -369,5 +420,5 @@ function transformSelection() {
 
 /** With arguments, prints them transformed instead of touching the selection. */
 function run(argv) {
-  return argv.length > 0 ? telexTransform(argv.join(" ")) : transformSelection();
+  return argv.length > 0 ? transform(argv.join(" ")) : transformSelection();
 }

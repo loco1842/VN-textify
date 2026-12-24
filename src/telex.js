@@ -36,7 +36,7 @@ const RHYMES = new Set(
    ê êch êm ên ênh êp êt êu
    i ia ich im in inh ip it iu iêc iêm iên iêng iêp iêt iêu
    o oc oi ok om on ong op ot
-   oa oac oach oai oam oan oang oanh oao oap oat oay oăc oăm oăn oăng oăt oe oem oen oeo oet
+   oa oac oach oai oam oan oang oanh oao oap oat oay oăc oăm oăn oăng oăp oăt oe oem oen oeo oet
    ô ôc ôi ôk ôm ôn ông ôp ôt
    ơ ơi ơm ơn ơp ơt
    u ua uc ui uk um un ung up ut
@@ -56,7 +56,8 @@ const WORD = /[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu;
 // lower, Title and UPPER, plus the "DDi" that holding Shift a little too long produces.
 const REGULAR_CASE = /^(?:\p{Lu}{0,2}\p{Ll}*|\p{Lu}+)$/u;
 // URLs, emails, paths, file names, identifiers: anything a tone mark would break.
-const TECHNICAL = /:\/\/|[@_=\\`]|^[~.]{0,2}\/|\/.*\/|\p{L}\.\p{L}|\p{L}\d|\d\p{L}/u;
+// "anh-1990.jpg" is a file name, but "1.Xin" starts a list.
+const TECHNICAL = /:\/\/|[@_=\\`]|^[~.]{0,2}\/|\/.*\/|\p{L}\.\p{L}|^\P{L}*\p{L}.*\d\.\p{L}|\p{L}\d|\d\p{L}/u;
 
 const isVowel = (ch) => ROW_OF.has(ch);
 const replaceAt = (chars, i, ch) => {
@@ -124,7 +125,9 @@ function parseSyllable(word) {
     const onset = word.slice(0, size);
     const rhyme = word.slice(size);
     if (!ONSETS.has(onset)) continue;
-    if (!RHYMES.has(rhyme) && !(onset === "qu" && RHYMES.has("u" + rhyme))) continue;
+    // The u of "qu" can serve the rhyme too ("quyên"), but not as its only vowel.
+    const sharesU = onset === "qu" && rhyme !== "" && isVowel(rhyme[0]) && RHYMES.has("u" + rhyme);
+    if (!RHYMES.has(rhyme) && !sharesU) continue;
     // These sounds are spelled k-, qu- and gh-.
     if (onset === "c" && /^(?:[eêiy]|oe)/.test(rhyme)) return null;
     if (onset === "g" && /^[eêy]/.test(rhyme)) return null;
@@ -144,12 +147,13 @@ function toneIndex(rhyme) {
 }
 
 /** Decodes one word, or returns it untouched when the result isn't a possible syllable. */
-function decodeWord(word) {
+function decodeWord(word, tonesAnywhere) {
   // No syllable needs more keys than this ("nghieengs"); the cap also keeps long input linear.
   if (word.length > 12 || !REGULAR_CASE.test(word)) return word;
 
   const out = [];
   let tone = 0;
+  let mayGoOn = tonesAnywhere;
   for (let i = 0; i < word.length; i++) {
     const key = word[i].toLowerCase();
     const lower = out.map((ch) => ch.toLowerCase());
@@ -157,7 +161,11 @@ function decodeWord(word) {
       // One syllable has one tone, so a second tone key means English: "boss", "cars", "virus".
       if (tone > 0) return word;
       tone = TONE_KEYS[key];
+      // A tone key belongs at the end: "ruts" is rút, and "rust" is the English word. With fewer
+      // letters than keys, one was a mark. That can't be English, so "tieesng" is still tiếng.
+      mayGoOn ||= out.length < i;
     } else if (!(key === "w" ? applyW(out, lower) : applyDouble(out, lower, key))) {
+      if (tone > 0 && !mayGoOn) return word;
       out.push(word[i]);
     }
   }
@@ -211,8 +219,19 @@ function hasEnglishNeighbors(words, i) {
   );
 }
 
+/** Whether a slash joins `words[i]` to an English word, as in the path "src/max". */
+function isInEnglishPath(line, words, i) {
+  const { start, text } = words[i];
+  const [before, after] = [words[i - 1], words[i + 1]];
+  const end = start + text.length;
+  return (
+    (before?.evidence > 0 && before.start + before.text.length === start - 1 && line[start - 1] === "/") ||
+    (after?.evidence > 0 && after.start === end + 1 && line[end] === "/")
+  );
+}
+
 /** Decodes one line. Words that are common in both languages follow the language around them. */
-function decodeLine(line, { skip, englishWords, contextWords }) {
+function decodeLine(line, { skip, englishWords, contextWords, tonesAnywhere }) {
   const words = [];
   for (const chunk of line.matchAll(/\S+/g)) {
     if (TECHNICAL.test(chunk[0])) continue;
@@ -220,7 +239,7 @@ function decodeLine(line, { skip, englishWords, contextWords }) {
       const text = match[0];
       const key = text.toLowerCase();
       const isListed = /['’]/.test(text) || englishWords.has(key) || hasSkippedPrefix(key, skip);
-      const decoded = isListed ? text : decodeWord(text);
+      const decoded = isListed ? text : decodeWord(text, tonesAnywhere);
       const isDecoded = decoded !== text;
       const isAmbiguous = isDecoded && contextWords.has(key);
       words.push({
@@ -240,19 +259,23 @@ function decodeLine(line, { skip, englishWords, contextWords }) {
   let result = "";
   let end = 0;
   words.forEach((word, i) => {
-    const staysEnglish = word.isAmbiguous && (isEnglishLine || hasEnglishNeighbors(words, i));
+    const staysEnglish =
+      word.isAmbiguous && (isEnglishLine || hasEnglishNeighbors(words, i) || isInEnglishPath(line, words, i));
     result += line.slice(end, word.start) + (staysEnglish ? word.text : word.decoded);
     end = word.start + word.text.length;
   });
   return result + line.slice(end);
 }
 
-/** Turns Telex typed as plain text into Vietnamese, leaving English words and code alone. */
+/**
+ * Turns Telex typed as plain text into Vietnamese, leaving English words and code alone. With
+ * `tonesAnywhere`, a tone key also counts in the middle of a word: "rust" is rút, like "ruts".
+ */
 export function telexTransform(
   input,
   skipWords = [],
-  { englishWords = ENGLISH_WORDS, contextWords = CONTEXT_WORDS } = {},
+  { englishWords = ENGLISH_WORDS, contextWords = CONTEXT_WORDS, tonesAnywhere = false } = {},
 ) {
   const skip = new Set(skipWords.map((word) => word.toLowerCase()));
-  return input.replace(/[^\n]+/g, (line) => decodeLine(line, { skip, englishWords, contextWords }));
+  return input.replace(/[^\n]+/g, (line) => decodeLine(line, { skip, englishWords, contextWords, tonesAnywhere }));
 }

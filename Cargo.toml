@@ -1,0 +1,12 @@
+[workspace]
+members = ["core"]
+resolver = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# The composer tests type millions of keys.
+[profile.test]
+opt-level = 2
