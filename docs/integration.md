@@ -151,6 +151,6 @@ console.log(telexTransform(input));
 
 ## Known Limitations
 
-Some words are common in both languages, and Vietnamese wins: `six` → sĩ, `car` → cả, `max` → mã, `its` → ít. Pass them as `skipWords` if your text is mostly English.
+Words that are common in both languages, such as `car` (cả) and `max` (mã), follow the rest of their line. Pass them as `skipWords` to keep them English everywhere.
 
 The engine is designed for **post-processing** (transform after typing), not real-time IME interception. For real-time Vietnamese input, consider [Gõ Nhanh](https://github.com/khaphanspace/gonhanh.org) (macOS/Linux/Windows).

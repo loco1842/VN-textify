@@ -28,7 +28,7 @@ Tinycast 0.23.0 no longer runs Raycast extensions. Its replacement, native Swift
 
 ## Keep a word in English
 
-The engine knows the common English words that look like Telex. To add one, put it in `ALWAYS_ENGLISH` in `scripts/build-english-words.mjs`, then run `npm run build:words`. See [How English is detected](architecture.md#how-english-is-detected).
+The engine knows the common English words that look like Telex. To add one, put it in `ALWAYS_ENGLISH` (or `EXTRA_IN_CONTEXT`, to keep it English only in English lines) in `scripts/build-english-words.mjs`, then run `npm run build:words`. See [How English is detected](architecture.md#how-english-is-detected).
 
 ## Try it without a selection
 

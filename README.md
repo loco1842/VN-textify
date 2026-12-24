@@ -36,13 +36,7 @@ Select Telex text → press the shortcut → transformed in place. [Details](doc
 
 ## Known Limitations
 
-A few words are common in both languages, and Vietnamese wins:
-
-| Typed | Result |
-|-------|--------|
-| `six` | sĩ |
-| `car` | cả |
-| `max` | mã |
+Some words are common in both languages, such as `car` (cả), `last` (lát) and `max` (mã). They stay English in an English line and become Vietnamese in a Vietnamese one, so a single English one inside a Vietnamese sentence is converted.
 
 ## Development
 

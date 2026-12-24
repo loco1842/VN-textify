@@ -4,9 +4,10 @@
 
 - Tinycast replaces Raycast. The command is a single script with no dependencies.
 - English words that look like Telex stay English by default: `hero`, `test`, `room`, `if`.
+- Words common in both languages (`last`, `car`, `max`) follow the language of their line.
 - Contractions, URLs, emails, paths and file names are left alone.
 - Fixed tone placement: `quyeets` → quyết, `yeens` → yến, `khuyur` → khuỷu.
-- Fixed `w`: `thuowr` → thuở, `quowr` → quở, `ruouwj` → rượu, `huuwf` → hừu.
+- Fixed `w`: `thuowr` → thuở, `quowr` → quở, `ruouwj` → rượu, `huuwf` → hừu, `giuawx` → giữa.
 - `uy` now follows the same traditional style as `oa` and `oe`: thủy, not thuỷ.
 - Words joined by punctuation are transformed: `vaf/hoawcj` → và/hoặc.
 
