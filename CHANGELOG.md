@@ -3,7 +3,7 @@
 ## Unreleased
 
 - The engine is also written in Rust, with the same results as the JavaScript one.
-- An early macOS input method converts words while you type them.
+- An early macOS input method converts words while you type them. Its icon is a plain V that follows the light or dark menu bar.
 
 ## 2.0.0
 

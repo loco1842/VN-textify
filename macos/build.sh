@@ -19,8 +19,8 @@ rm -rf macos/build/VNTextify.app
 mkdir -p "$contents/MacOS" "$contents/Resources"
 "${swift[@]}" macos/Sources/*.swift -o "$contents/MacOS/VNTextify"
 cp macos/Info.plist "$contents/"
-sips --setProperty format icns assets/extension-icon.png --out "$contents/Resources/icon.icns" >/dev/null
-sips --setProperty format tiff --resampleHeightWidth 32 32 --setProperty dpiHeight 144 --setProperty dpiWidth 144 \
-    assets/extension-icon.png --out "$contents/Resources/menu.tiff" >/dev/null
+swift macos/icon.swift macos/build
+cp macos/build/menu.tiff "$contents/Resources/"
+iconutil --convert icns macos/build/icon.iconset --output "$contents/Resources/icon.icns"
 codesign --force --sign - macos/build/VNTextify.app
 echo "Built macos/build/VNTextify.app"
