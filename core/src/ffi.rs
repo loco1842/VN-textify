@@ -60,7 +60,7 @@ pub unsafe extern "C" fn telex_composer_set_tones_anywhere(composer: *mut TelexC
     composer.composer.set_tones(if anywhere { Tones::Anywhere } else { Tones::AtEnd });
 }
 
-/// Sets whether the composing text is always the final one ("good" instead of "gôd").
+/// Sets whether the composing text is always the final one ("see" instead of "sê").
 ///
 /// # Safety
 /// See `telex_composer_type`.

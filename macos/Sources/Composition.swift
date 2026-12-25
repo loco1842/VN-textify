@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 
 /// Where composed text goes. The real one is the app being typed into.
 protocol TextTarget {
@@ -106,13 +107,19 @@ final class Composition {
             leave(target)
             return false
         }
-        switch character.value {
-        case 0x7F where isPlain:
+        // Input methods get U+0008 for Backspace and U+007F for Forward Delete, unlike apps.
+        if event.keyCode == kVK_Delete, isPlain {
             return apply(telex_composer_backspace(composer), to: target)
+        }
+        if event.keyCode == kVK_Delete || event.keyCode == kVK_ForwardDelete {
+            leave(target)
+            return false
+        }
+        switch character.value {
         case 0x1B:
             return apply(telex_composer_restore(composer), to: target)
-        case 0x7F, 0xF700...0xF8FF:
-            // Arrows, Home, Forward Delete and the like move the cursor somewhere unknown.
+        case 0xF700...0xF8FF:
+            // Arrows, Home and the like move the cursor somewhere unknown.
             leave(target)
             return false
         default:

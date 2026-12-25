@@ -12,6 +12,9 @@
 - In the input method, fixing a typo in an English word (`soom` to `soon`) no longer turns it into Vietnamese.
 - In the input method, words that were deleted or restored with Escape, and words such as `do` and `can` that Vietnamese uses too, no longer make the rest of the line English.
 - In the input method, Return sends the message in Telegram for macOS while a word is being composed, instead of breaking the line. A word there shows as it would be sent.
+- Backspace in the input method deletes from the word being typed. Before, it ended the word, so `soom` could not be corrected to `soon`.
+- In the input method, deleting the space after a word lets you go on with it: `gi`, space, Backspace, `f` gives gì instead of `gif`.
+- Backspace in the input method keeps the marks on what is left: hát becomes há, not `has`.
 - `ngoawpj` gives ngoặp, and paths such as `src/max` stay as typed.
 - Fixed a crash in the Tinycast command on words such as `quts`.
 - File names with a number before the extension (`hoaf-1990.jpg`) and many more tech terms and names (`nginx`, `exe`, `pojo`, `oreo`) stay as typed.

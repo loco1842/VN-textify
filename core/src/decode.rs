@@ -131,6 +131,11 @@ fn settle_horns(out: &mut [Letter], stage: Stage) {
         return;
     }
     out[at].replace(if is_open { 'u' } else { 'ư' });
+    if is_open {
+        // The horn moves to the "o", and so does the "w" that made it.
+        let horn = out[at].keys.split_off(1);
+        out[at + 1].keys.extend(horn);
+    }
     out[at + 1].replace('ơ');
 }
 

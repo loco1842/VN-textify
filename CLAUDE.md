@@ -55,7 +55,7 @@ osascript -l JavaScript tinycast/vn-textify.js "tooi ddang hocj"
 
 `Stage` in `decode.rs` is what separates them. `Typing` accepts unfinished syllables, `Typed` lets a later tone key correct an earlier one, and `Text` treats a second tone key as English.
 
-**The composer never changes committed text.** Not every app lets an input method do that. Anything that may still change has to stay in the composing text: words joined by `.`, `-`, `/`, `+` or `:` that may turn out to be an email or path (`held`), an apostrophe, and the space after a word English also uses, where a second space brings the English word back (`has_space`).
+**The composer never changes committed text.** Not every app lets an input method do that. Anything that may still change has to stay in the composing text: words joined by `.`, `-`, `/`, `+` or `:` that may turn out to be an email or path (`held`), an apostrophe, and the space after a word (`has_space`), where Backspace reopens the word and a second space brings back the English word if there is one.
 
 **English words** are handled by rules first, then by lists:
 

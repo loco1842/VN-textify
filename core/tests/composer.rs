@@ -146,7 +146,7 @@ fn deleting_a_long_run_starts_afresh() {
 
 #[test]
 fn letters_after_a_finished_word_belong_to_it() {
-    assert_eq!(typed("cais <ter mas <ter cais"), "cáiter master cái");
+    assert_eq!(typed("cais  <<ter mas <ter cais"), "cáiter master cái");
     assert_eq!(typed("dd <aay"), "đây");
     assert_eq!(typed("bna <<<anj 'bna <<<anj Tooi <<<ooi quar <<as nghi <<ir"), "bạn 'bạn Tôi quá nghỉ");
 }
@@ -250,7 +250,7 @@ fn an_onset_left_in_the_text_counts_as_part_of_the_word() {
     assert_eq!(typed("co <<ofs co <<of< co <<of-ddos"), "có c cò-đó");
     assert_eq!(typed("co <<of-<s co <<of.a@x.vn"), "có cof.a@x.vn");
     // The "d" is already in the text, so it can't become "đ" any more.
-    assert_eq!(typed("d <d d <aay"), "dd dây");
+    assert_eq!(typed("d  <<d d  <<aay"), "dd dây");
 }
 
 #[test]
@@ -434,4 +434,48 @@ fn can_show_only_what_would_be_final() {
     };
     assert_eq!(escaped("book"), ("book".to_owned(), false), "nothing to undo, so the app gets the key");
     assert_eq!(escaped("sex"), ("sex".to_owned(), true));
+}
+
+#[test]
+fn deleting_the_space_reopens_the_word() {
+    assert_eq!(typed("gi <f"), "gì");
+    assert_eq!(typed("la <f nhes"), "là nhé");
+    assert_eq!(typed("soom <<n "), "soon ");
+    assert_eq!(typed("cais <z"), "cai");
+    assert_eq!(typed("good <s "), "goods ");
+    assert_eq!(typed("see <<"), "se", "a word shown as typed loses one letter");
+    assert_eq!(typed("gi  <<f"), "gif", "only the last space is held back");
+    assert_eq!(shown("see n"), ["s", "se", "sê", "see ", "n"]);
+    let mut composer = Composer::new();
+    "see ".chars().for_each(|key| _ = composer.type_char(key));
+    assert_eq!(composer.backspace().composing, "see");
+}
+
+#[test]
+fn a_deletion_alone_never_makes_a_word_english() {
+    for (keys, expected) in
+        [("hats<", "há"), ("maays<", "mấ"), ("hats <<", "há"), ("treets <<", "trế"), ("muoons<", "muố")]
+    {
+        assert_eq!(typed(keys), expected, "{keys}");
+    }
+    assert_eq!(typed("soom<n hats<y "), "soon háy ");
+}
+
+#[test]
+fn deletes_the_letter_shown() {
+    for keys in ["thuwor", "huwor"] {
+        let mut composer = Composer::new();
+        composer.set_shows_final(true);
+        keys.chars().for_each(|key| _ = composer.type_char(key));
+        assert_eq!(composer.backspace().composing, keys[..keys.len() - 3].to_owned());
+    }
+    assert_eq!(typed("thuwor <<"), "thu");
+}
+
+#[test]
+fn deleting_a_joiner_keeps_the_word_as_it_was() {
+    assert_eq!(typed("hats<.<"), "há");
+    assert_eq!(typed("maays<-<"), "mấ");
+    assert_eq!(typed("soom<n.<"), "soon");
+    assert_eq!(typed("theme.<  "), "theme ", "a second space still asks for English");
 }
