@@ -146,7 +146,7 @@ fn deleting_a_long_run_starts_afresh() {
 
 #[test]
 fn letters_after_a_finished_word_belong_to_it() {
-    assert_eq!(typed("cais <ter mas <ter cais"), "cáiter master cái");
+    assert_eq!(typed("cais  <<ter mas <ter cais"), "cáiter master cái");
     assert_eq!(typed("dd <aay"), "đây");
     assert_eq!(typed("bna <<<anj 'bna <<<anj Tooi <<<ooi quar <<as nghi <<ir"), "bạn 'bạn Tôi quá nghỉ");
 }
@@ -250,7 +250,7 @@ fn an_onset_left_in_the_text_counts_as_part_of_the_word() {
     assert_eq!(typed("co <<ofs co <<of< co <<of-ddos"), "có c cò-đó");
     assert_eq!(typed("co <<of-<s co <<of.a@x.vn"), "có cof.a@x.vn");
     // The "d" is already in the text, so it can't become "đ" any more.
-    assert_eq!(typed("d <d d <aay"), "dd dây");
+    assert_eq!(typed("d  <<d d  <<aay"), "dd dây");
 }
 
 #[test]
@@ -434,4 +434,141 @@ fn can_show_only_what_would_be_final() {
     };
     assert_eq!(escaped("book"), ("book".to_owned(), false), "nothing to undo, so the app gets the key");
     assert_eq!(escaped("sex"), ("sex".to_owned(), true));
+}
+
+#[test]
+fn deleting_the_space_reopens_the_word() {
+    assert_eq!(typed("gi <f"), "gì");
+    assert_eq!(typed("la <f nhes"), "là nhé");
+    assert_eq!(typed("soom <<n "), "soon ");
+    assert_eq!(typed("cais <z"), "cai");
+    assert_eq!(typed("good <s "), "goods ");
+    assert_eq!(typed("see <<"), "se", "a word shown as typed loses one letter");
+    assert_eq!(typed("gi  <<f"), "gif", "only the last space is held back");
+    assert_eq!(shown("see n"), ["s", "se", "sê", "see ", "n"]);
+    let mut composer = Composer::new();
+    "see ".chars().for_each(|key| _ = composer.type_char(key));
+    assert_eq!(composer.backspace().composing, "see");
+}
+
+#[test]
+fn a_deletion_alone_never_makes_a_word_english() {
+    for (keys, expected) in
+        [("hats<", "há"), ("maays<", "mấ"), ("hats <<", "há"), ("treets <<", "trế"), ("muoons<", "muố")]
+    {
+        assert_eq!(typed(keys), expected, "{keys}");
+    }
+    assert_eq!(typed("soom<n hats<y "), "soon háy ");
+}
+
+#[test]
+fn deletes_the_letter_shown() {
+    for keys in ["thuwor", "huwor"] {
+        let mut composer = Composer::new();
+        composer.set_shows_final(true);
+        keys.chars().for_each(|key| _ = composer.type_char(key));
+        assert_eq!(composer.backspace().composing, keys[..keys.len() - 3].to_owned());
+    }
+    assert_eq!(typed("thuwor <<"), "thu");
+}
+
+#[test]
+fn deleting_a_joiner_keeps_the_word_as_it_was() {
+    assert_eq!(typed("hats<.<"), "há");
+    assert_eq!(typed("maays<-<"), "mấ");
+    assert_eq!(typed("soom<n.<"), "soon");
+    assert_eq!(typed("theme.<  "), "theme ", "a second space still asks for English");
+}
+
+/// Types `keys`, where "<" is Backspace. Returns what is shown after each one and the final text.
+fn replay(keys: &str, shows_final: bool) -> (Vec<String>, String) {
+    let mut composer = Composer::new();
+    composer.set_shows_final(shows_final);
+    let mut text = String::new();
+    let mut shown = Vec::new();
+    for key in keys.chars() {
+        let update = if key == '<' { composer.backspace() } else { composer.type_char(key) };
+        text.push_str(&update.commit);
+        match key {
+            _ if update.handled => {}
+            '<' => _ = text.pop(),
+            _ => text.push(key),
+        }
+        shown.push(format!("{text}{}", update.composing));
+    }
+    (shown, text + &composer.finish())
+}
+
+/// Words of every kind, also with their last letter deleted, retyped or replaced.
+fn edited_words() -> Vec<String> {
+    let mut words = Vec::new();
+    for onset in ["", "b", "dd", "gi", "h", "k", "m", "ng", "qu", "s", "t", "th"] {
+        for rhyme in [
+            "a", "ai", "at", "aat", "aay", "awn", "am", "e", "ee", "eem", "eeo", "eep", "i", "ieeng", "o", "oa", "oai",
+            "oi", "oo", "oom", "oon", "ow", "u", "uoon", "uow", "uwo", "uwow", "uwowc", "uwowi", "uyeen", "y",
+        ] {
+            for tone in ["", "s", "r", "j"] {
+                let word = format!("{onset}{rhyme}{tone}");
+                for edit in ["", "<", "<<", "<n", "<p", "<q<"] {
+                    words.push(format!("{word}{edit}"));
+                }
+            }
+        }
+    }
+    words.extend(["theme", "soom<n", "see", "book", "cars", "mas", "vaf/hoawcj", "hats<y"].map(String::from));
+    words
+}
+
+#[test]
+fn typing_and_deleting_a_mark_changes_nothing() {
+    for word in edited_words() {
+        for shows_final in [false, true] {
+            let expected = replay(&word, shows_final).1;
+            for mark in [" ", ".", "-", "/", "'", ".1", " <."] {
+                // A second slash makes it a path, which stays as typed for good.
+                if mark == "/" && word.contains('/') {
+                    continue;
+                }
+                let keys = format!("{word}{mark}{}", "<".repeat(mark.trim_start_matches(" <").len()));
+                assert_eq!(replay(&keys, shows_final).1, expected, "{keys}, shows_final: {shows_final}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_deleted_word_leaves_nothing_behind() {
+    for word in edited_words() {
+        for mark in ["", " <", ".<"] {
+            for shows_final in [false, true] {
+                let mut keys = format!("{word}{mark}");
+                let letters = replay(&keys, shows_final).0.last().map_or(0, |shown| shown.chars().count());
+                keys.push_str(&"<".repeat(letters));
+                let start = keys.chars().count();
+                for next in ["vieetj", "thuwor", "see"] {
+                    let (shown, text) = replay(&format!("{keys}{next}"), shows_final);
+                    let expected = replay(next, shows_final);
+                    assert_eq!((&shown[start..], text), (&expected.0[..], expected.1), "{keys}{next}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn shows_the_final_text_after_any_edit() {
+    for word in edited_words() {
+        for mark in ["", " ", ".", " <", ".<"] {
+            let (shown, text) = replay(&format!("{word}{mark}"), true);
+            assert_eq!(shown.last(), Some(&text), "{word}{mark}");
+        }
+    }
+}
+
+#[test]
+fn a_replaced_letter_is_judged_like_any_other() {
+    for shows_final in [false, true] {
+        assert_eq!(replay("keeo<p", shows_final).1, "keep");
+        assert_eq!(replay("thuwor.<", shows_final).1, "thuở");
+    }
 }

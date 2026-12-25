@@ -21,7 +21,7 @@ Switch between it and your English keyboard as usual, with the menu, Control-Spa
 - **Any key order.** `tieengs`, `tieesng` and `tienges` all give tiếng.
 - **Tones go at the end.** `ruts` gives rút, and `rust` stays rust: in the middle of a word, `s`, `f`, `r`, `x` and `j` are ordinary letters. The exception is a word that already has a mark, which can't be English: `tieesng` still gives tiếng.
 - **Fixing a tone.** Type another tone key to change it (`as` then `f` gives à), or `z` to remove it.
-- **Backspace** deletes the last letter you see, with its marks.
+- **Backspace** deletes the last letter you see, with its marks. Right after a space it takes the space back and the word goes on: `gi`, space, Backspace, `f` gives gì.
 - **English comes back by itself.** When a word ends and isn't Vietnamese, the keys you typed return: `book`, `status`, `hero`.
 - **Escape** returns the word you are typing to its keys: `sẽ` goes back to `sex`. The rest of that word then stays as typed. After `cais-` or `cais-dat` it returns `cais`.
 - **Words English also uses**, such as `theme` (thêm) and `mono` (môn), become Vietnamese unless the line so far is mostly English. Press Space twice to get the English word back: `theme` and two spaces give `theme` and one space.
@@ -39,7 +39,7 @@ Do you type `rust` for rút? With VN Textify selected, open the keyboard menu in
 
 - VNI, and shortcuts such as `vn` → Việt Nam.
 - `w` on its own for ư: type `uw`.
-- Changing a word after you have finished it.
+- Changing a word once you have typed anything but a space after it.
 - Windows and Linux. The engine is portable, but only macOS has an app.
 
 ## How it is built
