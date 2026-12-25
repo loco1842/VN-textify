@@ -4,6 +4,68 @@ import AppKit
 protocol TextTarget {
     func insert(_ text: String)
     func showComposing(_ text: String)
+    /// Whether composing text is ordinary text to the app, which may take it at any key.
+    var isInPlace: Bool { get }
+    /// Returns false, and forgets the composing text, if the app has changed it or moved the cursor.
+    func checkComposing() -> Bool
+}
+
+extension TextTarget {
+    var isInPlace: Bool { false }
+    func checkComposing() -> Bool { true }
+}
+
+/// A text field that can be read and changed anywhere.
+protocol EditableText {
+    func selectedRange() -> NSRange
+    func text(in range: NSRange) -> String?
+    func replace(_ range: NSRange, with text: String)
+}
+
+/// Keeps the composing text as ordinary text in the field and replaces it at every key.
+///
+/// Telegram passes Return to the input method while there is marked text, and then breaks the line
+/// instead of sending. Without marked text it sends, but the input method never sees the key.
+final class InPlaceText: TextTarget {
+    private let field: EditableText
+    private var composing = ""
+    let isInPlace = true
+
+    init(field: EditableText) { self.field = field }
+
+    func insert(_ text: String) {
+        showComposing(text)
+        composing = ""
+    }
+
+    func showComposing(_ text: String) {
+        guard text != composing else { return }
+        // Text that is gone must not come back at the cursor.
+        if let range = composing.isEmpty ? field.selectedRange() : composingRange { field.replace(range, with: text) }
+        composing = text
+    }
+
+    func checkComposing() -> Bool {
+        let isIntact =
+            composing.isEmpty ? !isAtLineStart : composingRange.flatMap(field.text(in:)) == composing
+        if !isIntact { composing = "" }
+        return isIntact
+    }
+
+    /// Whether there is no line to remember: the message was sent, or Shift-Return broke the line.
+    private var isAtLineStart: Bool {
+        let location = field.selectedRange().location
+        guard location != NSNotFound, location > 0 else { return location == 0 }
+        return field.text(in: NSRange(location: location - 1, length: 1))?.last?.isNewline == true
+    }
+
+    /// Where the composing text is if nothing has changed: right before the cursor.
+    private var composingRange: NSRange? {
+        let selection = field.selectedRange()
+        let length = composing.utf16.count
+        guard selection.location != NSNotFound, selection.length == 0, selection.location >= length else { return nil }
+        return NSRange(location: selection.location - length, length: length)
+    }
 }
 
 /// Turns key events into calls to the Rust composer, and its answers into text.
@@ -18,6 +80,10 @@ final class Composition {
         didSet { telex_composer_set_tones_anywhere(composer, allowsTonesAnywhere) }
     }
 
+    private var showsFinal = false {
+        didSet { telex_composer_set_shows_final(composer, showsFinal) }
+    }
+
     /// Returns whether the event is used up. When it isn't, the app gets it too.
     func handle(_ event: NSEvent, into target: TextTarget) -> Bool {
         if event.type == .flagsChanged {
@@ -30,6 +96,8 @@ final class Composition {
             leave(target)
             return false
         }
+        if showsFinal != target.isInPlace { showsFinal = target.isInPlace }
+        if !target.checkComposing() { discard() }
         let isShortcut = !event.modifierFlags.isDisjoint(with: [.command, .control])
         let isPlain = event.modifierFlags.isDisjoint(with: [.command, .control, .option])
         guard !isShortcut, let character = event.characters?.unicodeScalars.first,
@@ -54,6 +122,7 @@ final class Composition {
 
     /// Finishes the word and forgets the line, because the cursor is about to be elsewhere.
     func leave(_ target: TextTarget) {
+        guard target.checkComposing() else { return discard() }
         _ = apply(telex_composer_leave(composer), to: target)
     }
 

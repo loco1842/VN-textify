@@ -384,3 +384,54 @@ fn a_path_after_an_english_word_stays_as_typed() {
     assert_eq!(typed("chieesc src/max nayf"), "chiếc src/max này");
     assert_eq!(typed("vaf-src/max"), "và-src/max");
 }
+
+#[test]
+fn can_show_only_what_would_be_final() {
+    let composer = |keys: &str| {
+        let mut composer = Composer::new();
+        composer.set_shows_final(true);
+        let mut text = String::new();
+        for key in keys.chars() {
+            let update = if key == '<' { composer.backspace() } else { composer.type_char(key) };
+            text = update.composing;
+        }
+        (text, composer)
+    };
+    for line in [
+        "tooi ddang hocj",
+        "very good book",
+        "check the new theme  ",
+        "hoaf.nguyen@x.vn",
+        "vaf/hoawcj",
+        "Max's car",
+        "soom<n",
+        "muoons<n",
+        "tieengs<<<",
+        "dduwowcj<<",
+        "chuyeenj<<",
+    ] {
+        for (end, _) in line.char_indices() {
+            let (shown, mut composer) = composer(&line[..end]);
+            assert_eq!(shown, composer.finish(), "{}", &line[..end]);
+        }
+    }
+    assert_eq!(composer("good").0, "good");
+    assert_eq!(composer("see<").0, "se", "a word shown as typed loses one letter");
+    for (keys, shown) in [
+        ("tieengs<", "tiến"),
+        ("tieengs<<", "tiế"),
+        ("muoons<", "muố"),
+        ("muoons<n", "muốn"),
+        ("chuyeenj<", "chuyệ"),
+        ("dduwowcj<", "đượ"),
+        ("soom<n", "soon"),
+    ] {
+        assert_eq!(composer(keys).0, shown, "{keys}");
+    }
+    let escaped = |keys: &str| {
+        let update = composer(keys).1.restore();
+        (update.commit, update.handled)
+    };
+    assert_eq!(escaped("book"), ("book".to_owned(), false), "nothing to undo, so the app gets the key");
+    assert_eq!(escaped("sex"), ("sex".to_owned(), true));
+}

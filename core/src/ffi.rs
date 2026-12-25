@@ -60,6 +60,16 @@ pub unsafe extern "C" fn telex_composer_set_tones_anywhere(composer: *mut TelexC
     composer.composer.set_tones(if anywhere { Tones::Anywhere } else { Tones::AtEnd });
 }
 
+/// Sets whether the composing text is always the final one ("good" instead of "gôd").
+///
+/// # Safety
+/// See `telex_composer_type`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn telex_composer_set_shows_final(composer: *mut TelexComposer, shows_final: bool) {
+    let composer = unsafe { &mut *composer };
+    composer.composer.set_shows_final(shows_final);
+}
+
 /// # Safety
 /// `composer` must be a live pointer from `telex_composer_new`, used by one thread at a time.
 #[unsafe(no_mangle)]

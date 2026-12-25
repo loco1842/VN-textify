@@ -35,8 +35,9 @@ pub struct Update {
 
 /// Composes one word at a time from the keys as they are typed.
 ///
-/// The word always reads as Vietnamese while it is typed. When it ends, it goes back to the keys
-/// if it isn't a Vietnamese syllable, or is an English word.
+/// By default the word always reads as Vietnamese while it is typed. When it ends, it goes back to
+/// the keys if it isn't a Vietnamese syllable, or is an English word. With `set_shows_final`, it
+/// shows at every key what it would end as.
 #[derive(Default)]
 pub struct Composer {
     /// Finished words that the current one is joined to, as in "hoaf-nguyen@…". They aren't
@@ -61,6 +62,8 @@ pub struct Composer {
     /// word takes its evidence back.
     counted: Vec<(usize, Evidence)>,
     tones: Tones,
+    /// Whether to show each word as it would end now, instead of always as Vietnamese.
+    shows_final: bool,
 }
 
 /// A finished word, the joiner after it and any digits and joiners after that.
@@ -80,6 +83,12 @@ impl Composer {
         self.tones = tones;
     }
 
+    /// Sets whether the text shown is always what `finish` would return: "good" instead of "gôd".
+    /// For apps that may take the text at any key without telling.
+    pub fn set_shows_final(&mut self, shows_final: bool) {
+        self.shows_final = shows_final;
+    }
+
     pub fn is_composing(&self) -> bool {
         !self.keys.is_empty() || !self.held.is_empty()
     }
@@ -88,6 +97,7 @@ impl Composer {
     pub fn composing(&self) -> String {
         let mut text = self.held_text();
         match self.decode(&self.keys, Stage::Typing) {
+            _ if self.shows_final => text.push_str(&self.settle(&self.keys.iter().collect::<String>()).0),
             Some(letters) => text.push_str(&spell(&letters)),
             None => text.extend(&self.keys),
         }
@@ -214,7 +224,10 @@ impl Composer {
                 }
             }
         } else if self.apostrophe.take().is_none() {
-            match self.decode(&self.keys, Stage::Typing).and_then(|mut letters| letters.pop()) {
+            // A word shown as typed loses one key, so "see" becomes "se" and not "s".
+            let is_shown_as_typed = self.shows_final && !self.shows_marks();
+            let letters = if is_shown_as_typed { None } else { self.decode(&self.keys, Stage::Typing) };
+            match letters.and_then(|mut letters| letters.pop()) {
                 Some(letter) => {
                     self.remove_keys(&letter.keys);
                     self.is_edited = true;
@@ -255,6 +268,10 @@ impl Composer {
 
     /// Whether the current word looks different from its keys.
     fn shows_marks(&self) -> bool {
+        if self.shows_final {
+            let typed: String = self.keys.iter().collect();
+            return self.settle(&typed).0 != typed;
+        }
         self.decode(&self.keys, Stage::Typing).is_some_and(|word| !spell(&word).chars().eq(self.keys.iter().copied()))
     }
 
@@ -323,7 +340,7 @@ impl Composer {
 
     /// Forgets everything, for when the cursor moves somewhere else.
     pub fn reset(&mut self) {
-        *self = Self { tones: self.tones, ..Self::default() };
+        *self = Self { tones: self.tones, shows_final: self.shows_final, ..Self::default() };
     }
 
     /// The consonants before the word being composed that belong to it but are already in the text,
@@ -367,7 +384,12 @@ impl Composer {
         if self.is_spelled(ENGLISH, &keys) || self.is_spelled(WHILE_TYPING, &keys) {
             return (typed.to_owned(), Evidence::English);
         }
-        let decoded = self.decode(&keys, Stage::Typed).map(|letters| spell(&letters)).filter(|result| result != typed);
+        // What is left after a deletion keeps its marks even if it is unfinished: "muốn" becomes "muố".
+        let unfinished = if self.shows_final && self.is_edited { self.decode(&keys, Stage::Typing) } else { None };
+        let decoded = unfinished
+            .or_else(|| self.decode(&keys, Stage::Typed))
+            .map(|letters| spell(&letters))
+            .filter(|result| result != typed);
         let is_ambiguous = self.is_spelled(CONTEXT, &keys);
         match decoded {
             None if ALSO_VIETNAMESE.contains(&key.as_str()) => (typed.to_owned(), Evidence::Neither),

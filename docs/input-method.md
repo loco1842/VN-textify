@@ -26,6 +26,7 @@ Switch between it and your English keyboard as usual, with the menu, Control-Spa
 - **Escape** returns the word you are typing to its keys: `sẽ` goes back to `sex`. The rest of that word then stays as typed. After `cais-` or `cais-dat` it returns `cais`.
 - **Words English also uses**, such as `theme` (thêm) and `mono` (môn), become Vietnamese unless the line so far is mostly English. Press Space twice to get the English word back: `theme` and two spaces give `theme` and one space.
 - **URLs, emails, paths, file names and identifiers** are left alone. A word followed by `.`, `-`, `/`, `+` or `:` waits for what comes next, so `hoaf.nguyen@…` shows `hòa.` for a moment, then takes its mark back. A single slash still counts as "or", so `vaf/hoawcj` gives và/hoặc.
+- **In Telegram for macOS**, a word shows as it would be sent if you pressed Return now, so `vieet` only turns into việt when you type the `j`. Other apps show viêt at once. Telegram breaks the line instead of sending while an input method is composing a word, so there the word has to be ordinary text.
 - **Names with an apostrophe** such as `O'Hara` stay as typed.
 
 Words common in both languages (`six`, `car`) stay English when the line so far is mostly English. An input method can't see the words that come next, so it guesses wrong more often than [converting finished text](tinycast.md).
