@@ -91,5 +91,76 @@ let anywhere = Composition()
 anywhere.allowsTonesAnywhere = true
 expect(send(keys("rust ") + [click()] + keys("rust "), with: anywhere), "rút rút ")
 
+/// Behaves like Telegram's message field: Return sends the message and Shift-Return breaks the line,
+/// both without telling the input method, unless there is marked text.
+final class MessageField: EditableText {
+    let view = NSTextView()
+    lazy var target = InPlaceText(field: self)
+    var sent: [String] = []
+    func selectedRange() -> NSRange { view.selectedRange() }
+    func text(in range: NSRange) -> String? {
+        view.attributedSubstring(forProposedRange: range, actualRange: nil)?.string
+    }
+    func replace(_ range: NSRange, with text: String) { view.insertText(text, replacementRange: range) }
+
+    func send(_ events: [NSEvent], with composition: Composition = Composition()) -> Self {
+        for event in events {
+            let isReturn = event.type == .keyDown && event.characters == "\r" && !view.hasMarkedText()
+            if isReturn, event.modifierFlags.contains(.shift) {
+                view.insertNewline(nil)
+            } else if isReturn {
+                sent.append(view.string)
+                view.string = ""
+            } else if !composition.handle(event, into: target), event.type == .keyDown {
+                switch event.characters! {
+                case "\u{7F}": view.deleteBackward(nil)
+                case "\u{1B}": break
+                case "\u{F702}": view.moveLeft(nil)
+                default: view.insertText(event.characters!, replacementRange: view.selectedRange())
+                }
+            }
+        }
+        return self
+    }
+}
+
+func expectSent(_ events: [NSEvent], _ sent: [String], left: String = "", line: Int = #line) {
+    let field = MessageField().send(events)
+    guard field.sent != sent || field.view.string != left else { return }
+    failures += 1
+    print("line \(line): sent \(field.sent), left “\(field.view.string)”, expected \(sent), “\(left)”")
+}
+
+expectSent(keys("chaof banj\r"), ["chào bạn"])
+expectSent(keys("very good\r"), ["very good"])
+expectSent(keys("chaof\rchaof banj\rbook\r"), ["chào", "chào bạn", "book"])
+expectSent(keys("hoaf.nguyen@x.vn\r"), ["hoaf.nguyen@x.vn"])
+expectSent(keys("theme \rtheme  nhes\r"), ["thêm ", "theme nhé"])
+// What was sent says nothing about the next message.
+expectSent(keys("hello!\rcar nhaf\r"), ["hello!", "cả nhà"])
+expectSent(keys("tieengs") + [delete], [], left: "tiến")
+expectSent(keys("a") + [delete], [])
+expectSent(keys("see") + [delete], [], left: "se")
+expectSent(keys("cais ") + [delete, delete], [], left: "cá")
+expectSent(keys("cais") + [left] + keys("x"), [], left: "cáxi")
+expectSent(keys("muoons") + [delete], [], left: "muố")
+expectSent(keys("muoons") + [delete] + keys("n\r"), ["muốn"])
+// A line break the input method never saw still starts a new line.
+let lineBreak = key("\r", .shift)
+expectSent(keys("hello!") + [lineBreak] + keys("car nhaf"), [], left: "hello!\ncả nhà")
+expectSent(keys("https://a.b/c") + [lineBreak] + keys("chaof banj"), [], left: "https://a.b/c\nchào bạn")
+
+// A sent word doesn't come back, even if the setting would now spell it differently.
+for leaving in [click(), modifier(.command)] {
+    let field = MessageField(), composition = Composition()
+    _ = field.send(keys("rust\r"), with: composition)
+    composition.allowsTonesAnywhere = true
+    _ = field.send([leaving], with: composition)
+    if field.sent != ["rust"] || !field.view.string.isEmpty {
+        failures += 1
+        print("after leaving: sent \(field.sent), left “\(field.view.string)”")
+    }
+}
+
 print(failures == 0 ? "Input method tests passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

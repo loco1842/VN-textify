@@ -11,6 +11,7 @@
 - In the input method, Vietnamese can be typed after a backtick.
 - In the input method, fixing a typo in an English word (`soom` to `soon`) no longer turns it into Vietnamese.
 - In the input method, words that were deleted or restored with Escape, and words such as `do` and `can` that Vietnamese uses too, no longer make the rest of the line English.
+- In the input method, Return sends the message in Telegram for macOS while a word is being composed, instead of breaking the line. A word there shows as it would be sent.
 - `ngoawpj` gives ngoặp, and paths such as `src/max` stay as typed.
 - Fixed a crash in the Tinycast command on words such as `quts`.
 - File names with a number before the extension (`hoaf-1990.jpg`) and many more tech terms and names (`nginx`, `exe`, `pojo`, `oreo`) stay as typed.

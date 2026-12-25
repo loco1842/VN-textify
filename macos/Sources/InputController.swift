@@ -5,7 +5,10 @@ import InputMethodKit
 final class InputController: IMKInputController {
     /// The Tinycast command reads this setting too, in src/tinycast.js.
     private static let tonesAnywhereKey = "TonesAnywhere"
+    /// Apps that take Return for a line break while a word is being composed.
+    private static let inPlaceApps = ["ru.keepcoder.Telegram"]
     private let composition = Composition()
+    private var inPlaceText: InPlaceText?
     private var allowsTonesAnywhere: Bool { UserDefaults.standard.bool(forKey: Self.tonesAnywhereKey) }
 
     /// The settings, which macOS shows in the keyboard menu below the input sources.
@@ -34,12 +37,21 @@ final class InputController: IMKInputController {
         if composition.allowsTonesAnywhere != allowsTonesAnywhere {
             composition.allowsTonesAnywhere = allowsTonesAnywhere
         }
-        return composition.handle(event, into: Client(input: client))
+        return composition.handle(event, into: target(for: client))
     }
 
     override func commitComposition(_ sender: Any!) {
         guard let client = sender as? IMKTextInput ?? self.client() else { return composition.discard() }
-        composition.leave(Client(input: client))
+        composition.leave(target(for: client))
+    }
+
+    private func target(for client: IMKTextInput) -> TextTarget {
+        // It remembers the composing text, so it has to last as long as the composition.
+        if let inPlaceText { return inPlaceText }
+        guard Self.inPlaceApps.contains(client.bundleIdentifier() ?? "") else { return Client(input: client) }
+        let target = InPlaceText(field: Client(input: client))
+        inPlaceText = target
+        return target
     }
 
     override func deactivateServer(_ sender: Any!) {
@@ -48,12 +60,20 @@ final class InputController: IMKInputController {
     }
 }
 
-private struct Client: TextTarget {
+private struct Client: TextTarget, EditableText {
     static let nowhere = NSRange(location: NSNotFound, length: NSNotFound)
     let input: IMKTextInput
 
     func insert(_ text: String) {
         input.insertText(text, replacementRange: Self.nowhere)
+    }
+
+    func selectedRange() -> NSRange { input.selectedRange() }
+
+    func text(in range: NSRange) -> String? { input.attributedSubstring(from: range)?.string }
+
+    func replace(_ range: NSRange, with text: String) {
+        input.insertText(text, replacementRange: range)
     }
 
     func showComposing(_ text: String) {
