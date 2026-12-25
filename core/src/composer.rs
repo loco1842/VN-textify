@@ -78,6 +78,9 @@ struct Held {
     typed: String,
     shown: String,
     evidence: Evidence,
+    /// `is_edited` and `just_deleted` of the word, for when the joiner is deleted again.
+    is_edited: bool,
+    just_deleted: bool,
 }
 
 impl Composer {
@@ -203,10 +206,9 @@ impl Composer {
         let (mut shown, evidence) = self.settle(&typed);
         typed.push(joiner);
         shown.push(joiner);
-        self.held.push(Held { typed, shown, evidence });
-        self.is_edited = false;
-        self.is_reopened = false;
-        self.just_deleted = false;
+        let (is_edited, just_deleted) = (self.is_edited, self.just_deleted);
+        self.held.push(Held { typed, shown, evidence, is_edited, just_deleted });
+        self.forget_edits();
     }
 
     /// Deletes the last letter shown, along with every key that shaped it.
@@ -231,9 +233,10 @@ impl Composer {
                     self.held.push(last);
                 } else {
                     self.keys.extend(last.typed.chars());
-                    self.is_edited = last.shown != last.typed;
-                    // It was already settled as Vietnamese, so it stays that.
-                    self.just_deleted = self.is_edited;
+                    // As if the joiner had never been typed, except that the word shows as it did before it.
+                    self.is_edited = last.is_edited;
+                    self.just_deleted = last.just_deleted;
+                    self.is_reopened = true;
                 }
             }
         } else if self.apostrophe.take().is_none() {
@@ -255,8 +258,18 @@ impl Composer {
                 None => _ = self.keys.pop(),
             }
             self.is_edited &= self.shows_marks();
+            if self.keys.is_empty() {
+                self.forget_edits();
+            }
         }
         self.show()
+    }
+
+    /// Forgets how the current word was edited, because the next letter starts another.
+    fn forget_edits(&mut self) {
+        self.is_edited = false;
+        self.just_deleted = false;
+        self.is_reopened = false;
     }
 
     fn remove_keys(&mut self, removed: &[usize]) {
@@ -332,9 +345,7 @@ impl Composer {
         text.extend(self.apostrophe.take());
         text.extend(std::mem::take(&mut self.has_space).then_some(' '));
         self.keys.clear();
-        self.is_edited = false;
-        self.is_reopened = false;
-        self.just_deleted = false;
+        self.forget_edits();
         self.remember(&text);
         text
     }
@@ -404,10 +415,11 @@ impl Composer {
         Some(rest)
     }
 
-    /// Decodes the keys as the word would end now.
+    /// Decodes the keys as the word would end now. That must not depend on how the word is shown.
     fn decode_final(&self, keys: &[char]) -> Option<Vec<Letter>> {
-        // What is left after a deletion keeps its marks even if it is unfinished: "muốn" becomes "muố".
-        let keeps_marks = self.is_edited && (self.is_shown_final() || self.just_deleted);
+        // What is left right after a deletion keeps its marks even if it is unfinished: "muốn" becomes
+        // "muố". Once another letter is typed, it has to be a syllable again: "kêo" to "keep".
+        let keeps_marks = self.is_edited && self.just_deleted;
         let unfinished = if keeps_marks { self.decode(keys, Stage::Typing) } else { None };
         unfinished.or_else(|| self.decode(keys, Stage::Typed))
     }
